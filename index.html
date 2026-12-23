@@ -1,0 +1,3740 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="時序" />
+  <meta name="theme-color" content="#F5F1E8" />
+  <title>時序</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23F5F1E8'/%3E%3Crect x='14' y='14' width='152' height='152' rx='26' fill='none' stroke='%239E8FB2' stroke-width='3'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='serif' font-size='64' font-weight='700' fill='%232C2926'%3E時序%3C/text%3E%3C/svg%3E" />
+  <style>
+    /* ==========================================================================
+       1. 設計權杖、暖米紙紋與半透明毛玻璃系統
+       ========================================================================== */
+    :root {
+      --bg-paper: #F5F1E8;
+      --card-alpha: 0.72;
+      --bg-card: rgba(255, 252, 246, var(--card-alpha));
+      --bg-card-solid: #FFFCF6;
+      --bg-subtle: rgba(238, 232, 219, 0.78);
+      --ink: #2C2926;
+      --ink-muted: #6E665E;
+      --ink-faint: #9B9287;
+      --border: rgba(44, 41, 38, 0.10);
+      --border-strong: rgba(44, 41, 38, 0.22);
+
+      /* 預警色 */
+      --amber: #C2883A;
+      --amber-bg: rgba(194, 136, 58, 0.16);
+      --danger: #B54B4B;
+      --danger-bg: rgba(181, 75, 75, 0.15);
+
+      /* 動態莫蘭迪色變數（由 JS 色卡引擎即時注入） */
+      --theme: #9E8FB2;
+      --theme-bg: rgba(158, 143, 178, 0.18);
+
+      --shift-a-bar: #B8A38E;
+      --shift-a-bg: rgba(184, 163, 142, 0.20);
+      --shift-a-short-bar: #D2C3B3;
+      --shift-a-short-bg: rgba(210, 195, 179, 0.14);
+
+      --shift-c-bar: #879EAA;
+      --shift-c-bg: rgba(135, 158, 170, 0.20);
+      --shift-c-short-bar: #AEC0C9;
+      --shift-c-short-bg: rgba(174, 192, 201, 0.14);
+
+      --shift-b-bar: #636E87;
+      --shift-b-bg: rgba(99, 110, 135, 0.20);
+      --shift-b-short-bar: #959FB3;
+      --shift-b-short-bg: rgba(149, 159, 179, 0.14);
+
+      --listen-bar: #9E8FB2;
+      --listen-bg: rgba(158, 143, 178, 0.20);
+      --practice-bar: #7E9A8B;
+      --practice-bg: rgba(126, 154, 139, 0.20);
+      --free-bar: #C28E85;
+      --free-bg: rgba(194, 142, 133, 0.20);
+      --comm-bar: #B88B65;
+      --comm-bg: rgba(184, 139, 101, 0.20);
+
+      /* 字體配置 */
+      --font-display: 'HuiwenLocal', 'Huiwen-mincho', '匯文明朝體', 'Songti TC', 'STSong', 'Noto Serif TC', 'PMingLiU', serif;
+      --font-body: 'Songti TC', 'STSong', 'Noto Serif TC', 'PMingLiU', serif;
+
+      --radius: 11px;
+      --radius-sm: 7px;
+      --shadow-card: 0 4px 20px rgba(44, 41, 38, 0.04);
+      --header-h: 58px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(255, 252, 245, 0.7), transparent 45%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.036'/%3E%3C/svg%3E");
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .display-font { font-family: var(--font-display); }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      font-size: 13px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    button:hover {
+      border-color: var(--border-strong);
+      background: rgba(255, 253, 248, 0.92);
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: var(--theme);
+      border-color: var(--theme);
+      color: #FFFDF9;
+    }
+
+    button.primary:hover { filter: brightness(0.94); }
+
+    button.practice-btn {
+      background: var(--practice-bar);
+      border-color: var(--practice-bar);
+      color: #FFFDF9;
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: rgba(181, 75, 75, 0.34);
+      background: rgba(181, 75, 75, 0.08);
+    }
+
+    button.ghost {
+      border-color: transparent;
+      background: transparent;
+      backdrop-filter: none;
+    }
+
+    button.ghost:hover { background: rgba(44, 41, 38, 0.05); }
+
+    button:disabled { opacity: 0.4; pointer-events: none; }
+
+    input[type="text"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
+      background: rgba(255, 253, 248, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--theme); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(155, 146, 135, 0.35); border-radius: 3px; }
+
+    /* ==========================================================================
+       2. 應用程式外框與刊頭列
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .app-header {
+      height: var(--header-h);
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 30;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      line-height: 1;
+    }
+
+    .brand-ym {
+      font-size: 13px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-date-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .holiday-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(181, 75, 75, 0.28);
+      font-weight: 600;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .view-switcher button {
+      border: none;
+      background: transparent;
+      backdrop-filter: none;
+      border-radius: 99px;
+      padding: 4px 15px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .view-switcher button.active {
+      background: var(--bg-card-solid);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(44, 41, 38, 0.08);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .nav-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+
+    .nav-group button {
+      border: none;
+      border-radius: 0;
+      padding: 5px 9px;
+      background: transparent;
+    }
+
+    .nav-group button + button { border-left: 1px solid var(--border); }
+
+    .palette-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: conic-gradient(var(--theme) 0 120deg, var(--practice-bar) 120deg 240deg, var(--shift-b-bar) 240deg 360deg);
+      border: 1px solid rgba(44, 41, 38, 0.18);
+    }
+
+    /* ==========================================================================
+       3. 三摺頁工作區（今日）與自動收合（週／月）
+       ========================================================================== */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 30% 38% 32%;
+      overflow: hidden;
+    }
+
+    .workspace[data-view="week"],
+    .workspace[data-view="month"] {
+      grid-template-columns: 1fr 316px;
+    }
+
+    .workspace[data-view="week"].right-collapsed,
+    .workspace[data-view="month"].right-collapsed {
+      grid-template-columns: 1fr 0px;
+    }
+
+    .col-pane {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .col-left {
+      border-right: 1px solid var(--border);
+      padding: 12px 14px;
+      gap: 10px;
+      overflow-y: auto;
+      justify-content: space-between;
+    }
+
+    .workspace[data-view="week"] .col-left,
+    .workspace[data-view="month"] .col-left { display: none; }
+
+    .col-mid {
+      border-right: 1px solid var(--border);
+      background: rgba(255, 252, 246, 0.56);
+      position: relative;
+    }
+
+    .col-right {
+      background: rgba(255, 252, 246, 0.48);
+      transition: opacity 0.18s;
+    }
+
+    .workspace.right-collapsed .col-right {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       4. 左欄：毛玻璃看板、雙管齊下推進卡、左下角復古雙細線小票
+       ========================================================================== */
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .load-grid {
+      display: grid;
+      grid-template-columns: 114px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .gauge-text {
+      position: absolute;
+      bottom: 4px;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .gauge-val {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .gauge-sub { font-size: 10px; color: var(--ink-faint); }
+
+    .depart-headline {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .depart-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .load-breakdown {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 10px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* 雙管齊下推進單元 */
+    .track-box {
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 253, 248, 0.55);
+      margin-bottom: 7px;
+    }
+
+    .track-box.practice-focus {
+      border-left: 3.5px solid var(--practice-bar);
+      background: var(--practice-bg);
+    }
+
+    .track-box.listen-track {
+      border-left: 3.5px solid var(--listen-bar);
+      background: var(--listen-bg);
+    }
+
+    .prog-bar {
+      width: 100%;
+      height: 5px;
+      background: rgba(44, 41, 38, 0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 5px 0 6px;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s;
+    }
+
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .quick-pills button {
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 99px;
+      background: rgba(255, 253, 248, 0.85);
+    }
+
+    .focus-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--practice-bar);
+      color: #FFFDF9;
+      font-weight: 600;
+    }
+
+    /* 左下角復古雙細線小票 */
+    .receipt-card {
+      background: rgba(255, 252, 245, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      outline: 1px solid var(--border-strong);
+      outline-offset: -4px;
+      border-radius: 4px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 18px rgba(44, 41, 38, 0.06);
+      flex-shrink: 0;
+    }
+
+    .receipt-head {
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+      padding-bottom: 6px;
+      border-bottom: 1px dotted var(--border-strong);
+      margin-bottom: 8px;
+    }
+
+    .receipt-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .receipt-salary-box {
+      padding: 7px 0;
+      border-top: 1px dotted var(--border-strong);
+      border-bottom: 1px dotted var(--border-strong);
+      margin: 6px 0 8px;
+      cursor: pointer;
+    }
+
+    .receipt-salary-box:hover { background: rgba(44, 41, 38, 0.03); }
+
+    .receipt-salary-val {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .receipt-foot-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .receipt-foot-3 > div + div {
+      border-left: 1px dotted var(--border-strong);
+    }
+
+    /* ==========================================================================
+       5. 中欄：24 小時可滑動跨夜時間軸
+       ========================================================================== */
+    .mid-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .sticky-banner {
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .banner-overdue { background: var(--amber-bg); color: #7A5218; }
+
+    .banner-tray {
+      background: rgba(245, 241, 232, 0.85);
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 6px;
+    }
+
+    .tray-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--practice-bar);
+      background: var(--bg-card);
+      cursor: pointer;
+    }
+
+    .tray-chip.listen { border-left-color: var(--listen-bar); }
+    .tray-chip.free { border-left-color: var(--free-bar); }
+    .tray-chip.comm { border-left-color: var(--comm-bar); }
+    .tray-chip.done { opacity: 0.58; text-decoration: line-through; }
+
+    .timeline-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .timeline-canvas { position: relative; width: 100%; }
+
+    .tl-night-zone {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 360px;
+      background: rgba(44, 41, 38, 0.032);
+      pointer-events: none;
+    }
+
+    .tl-hour-row {
+      position: absolute;
+      left: 0; right: 0;
+      height: 60px;
+      border-top: 1px solid rgba(44, 41, 38, 0.08);
+      pointer-events: none;
+    }
+
+    .tl-hour-label {
+      position: absolute;
+      top: -8px;
+      left: 6px;
+      width: 46px;
+      font-size: 11px;
+      color: var(--ink-faint);
+      text-align: right;
+      padding-right: 4px;
+    }
+
+    .tl-now-line {
+      position: absolute;
+      left: 52px; right: 8px;
+      height: 1.5px;
+      background: var(--danger);
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .tl-now-line::before {
+      content: '';
+      position: absolute;
+      left: -4px; top: -3.5px;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .tl-items-layer {
+      position: absolute;
+      top: 0; left: 58px; right: 10px; bottom: 0;
+    }
+
+    /* 左側 3.5px 實色強調邊條 ＋ 半透明柔透底色 ＋ 輕微毛玻璃 */
+    .tl-block {
+      position: absolute;
+      left: 0; right: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(44, 41, 38, 0.09);
+      border-left-width: 3.5px;
+      border-left-style: solid;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 4px 10px;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: box-shadow 0.15s;
+      z-index: 5;
+    }
+
+    .tl-block:hover { box-shadow: 0 3px 12px rgba(44, 41, 38, 0.09); z-index: 10; }
+
+    .tl-block.shift-A { border-left-color: var(--shift-a-bar); background: var(--shift-a-bg); }
+    .tl-block.shift-A.short { border-left-color: var(--shift-a-short-bar); background: var(--shift-a-short-bg); }
+    .tl-block.shift-C { border-left-color: var(--shift-c-bar); background: var(--shift-c-bg); }
+    .tl-block.shift-C.short { border-left-color: var(--shift-c-short-bar); background: var(--shift-c-short-bg); }
+    .tl-block.shift-B { border-left-color: var(--shift-b-bar); background: var(--shift-b-bg); }
+    .tl-block.shift-B.short { border-left-color: var(--shift-b-short-bar); background: var(--shift-b-short-bg); }
+    .tl-block.practice { border-left-color: var(--practice-bar); background: var(--practice-bg); }
+    .tl-block.listen { border-left-color: var(--listen-bar); background: var(--listen-bg); }
+    .tl-block.free { border-left-color: var(--free-bar); background: var(--free-bg); }
+    .tl-block.comm { border-left-color: var(--comm-bar); background: var(--comm-bg); }
+    .tl-block.done { opacity: 0.68; }
+
+    .tl-block.tier-short { flex-direction: row; align-items: center; padding: 0 8px; gap: 6px; }
+    .tl-block.tier-mid { padding: 5px 10px; justify-content: center; gap: 2px; }
+    .tl-block.tier-long { padding: 10px 12px; overflow: visible; }
+
+    .tl-shift-top { position: sticky; top: 6px; display: flex; flex-direction: column; gap: 3px; }
+    .tl-row-between { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; }
+    .tl-title { font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tl-sub { font-size: 11px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .mini-tag {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid rgba(44, 41, 38, 0.14);
+      background: rgba(255, 253, 248, 0.65);
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .badge-3x {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(181, 75, 75, 0.3);
+      font-weight: 600;
+    }
+
+    .badge-verified { font-size: 11px; color: #4A6B4E; font-weight: 600; }
+
+    .tl-check-btn {
+      width: 19px; height: 19px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink-muted);
+      background: rgba(255, 253, 248, 0.85);
+      padding: 0;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: transparent;
+    }
+
+    .tl-check-btn.checked {
+      background: var(--practice-bar);
+      border-color: var(--practice-bar);
+      color: #FFFDF9;
+    }
+
+    .tl-commute {
+      position: absolute;
+      left: 0; right: 0;
+      border: 1px dashed var(--border-strong);
+      border-radius: 5px;
+      background: rgba(245, 241, 232, 0.58);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      z-index: 4;
+    }
+
+    .tl-commute strong { color: var(--ink); font-weight: 700; }
+
+    .tl-gap {
+      position: absolute;
+      left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .tl-gap-pill {
+      font-size: 11px;
+      color: var(--ink-faint);
+      padding: 2px 10px;
+      border-radius: 99px;
+      border: 1px dashed transparent;
+      transition: all 0.15s;
+    }
+
+    .tl-gap:hover .tl-gap-pill {
+      color: var(--theme);
+      border-color: var(--theme);
+      background: var(--theme-bg);
+    }
+
+    /* ==========================================================================
+       6. 右欄：課池 ｜ 排單 ｜ 帳本
+       ========================================================================== */
+    .right-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .right-tabs button {
+      border: none;
+      border-radius: 0;
+      padding: 10px 6px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      backdrop-filter: none;
+    }
+
+    .right-tabs button.active {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--theme);
+      background: var(--theme-bg);
+    }
+
+    .right-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--ink-faint);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .course-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--practice-bar);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .course-card.completed { opacity: 0.56; border-left-color: var(--border-strong); }
+
+    .comm-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--comm-bar);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .comm-card.archived { opacity: 0.6; }
+
+    .ledger-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ledger-line { display: flex; justify-content: space-between; font-size: 13px; }
+    .ledger-total { padding-top: 7px; border-top: 1px dotted var(--border-strong); font-weight: 700; font-size: 15px; }
+
+    /* ==========================================================================
+       7. 週／月視圖與蓋章條
+       ========================================================================== */
+    .wm-container {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+      background: rgba(255, 252, 246, 0.56);
+    }
+
+    .workspace[data-view="week"] .col-mid,
+    .workspace[data-view="month"] .col-mid { display: none; }
+
+    .workspace[data-view="week"] .wm-container,
+    .workspace[data-view="month"] .wm-container { display: flex; }
+
+    .wm-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .compact-receipt {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 11px;
+      background: rgba(255, 252, 245, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .stamp-bar { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .stamp-btn { padding: 4px 10px; font-size: 12px; border-left-width: 3.5px; }
+    .stamp-btn.stamp-A { border-left-color: var(--shift-a-bar); }
+    .stamp-btn.stamp-C { border-left-color: var(--shift-c-bar); }
+    .stamp-btn.stamp-B { border-left-color: var(--shift-b-bar); }
+    .stamp-btn.active { background: var(--ink); color: #FFFDF9; border-color: var(--ink); }
+
+    /* 週視圖 */
+    .week-wrapper { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .week-header-row {
+      display: grid;
+      grid-template-columns: 48px repeat(7, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .week-day-head {
+      padding: 7px 5px;
+      text-align: center;
+      border-left: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .week-day-head.is-today { background: var(--theme-bg); }
+    .week-scroll { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
+
+    .week-grid {
+      display: grid;
+      grid-template-columns: 48px repeat(7, 1fr);
+      position: relative;
+      height: 1560px;
+    }
+
+    .week-time-col { position: relative; border-right: 1px solid var(--border); }
+    .week-day-col { position: relative; border-right: 1px solid rgba(44, 41, 38, 0.08); cursor: pointer; }
+
+    .week-block {
+      position: absolute;
+      left: 3px; right: 3px;
+      border-radius: 4px;
+      border: 1px solid rgba(44, 41, 38, 0.08);
+      border-left-width: 3px;
+      border-left-style: solid;
+      padding: 2px 4px;
+      font-size: 11px;
+      overflow: hidden;
+      z-index: 4;
+      cursor: pointer;
+    }
+
+    /* 月視圖 */
+    .month-wrapper { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .month-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      flex-shrink: 0;
+    }
+
+    .month-weekdays div { text-align: center; padding: 6px; font-size: 12px; color: var(--ink-muted); }
+
+    .month-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-auto-rows: 1fr;
+      overflow-y: auto;
+    }
+
+    .month-cell {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-height: 92px;
+      background: rgba(255, 252, 246, 0.68);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .month-cell.other-month { background: rgba(245, 241, 232, 0.45); color: var(--ink-faint); }
+    .month-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--theme); }
+    .month-cell-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .month-day-num { font-size: 13px; font-weight: 600; padding: 1px 5px; border-radius: 4px; }
+    .month-day-num:hover { background: var(--theme-bg); color: var(--theme); }
+
+    .month-capsule {
+      font-size: 11px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      border-left: 3px solid var(--practice-bar);
+      background: var(--practice-bg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .month-capsule.shift-A { border-left-color: var(--shift-a-bar); background: var(--shift-a-bg); }
+    .month-capsule.shift-A.short { border-left-color: var(--shift-a-short-bar); background: var(--shift-a-short-bg); }
+    .month-capsule.shift-C { border-left-color: var(--shift-c-bar); background: var(--shift-c-bg); }
+    .month-capsule.shift-C.short { border-left-color: var(--shift-c-short-bar); background: var(--shift-c-short-bg); }
+    .month-capsule.shift-B { border-left-color: var(--shift-b-bar); background: var(--shift-b-bg); }
+    .month-capsule.shift-B.short { border-left-color: var(--shift-b-short-bar); background: var(--shift-b-short-bg); }
+    .month-capsule.listen { border-left-color: var(--listen-bar); background: var(--listen-bg); }
+    .month-capsule.free { border-left-color: var(--free-bar); background: var(--free-bg); }
+    .month-capsule.comm { border-left-color: var(--comm-bar); background: var(--comm-bg); }
+
+    .load-badge { font-size: 10px; padding: 1px 4px; border-radius: 3px; font-weight: 600; }
+    .load-badge.amber { background: var(--amber-bg); color: var(--amber); }
+    .load-badge.red { background: var(--danger-bg); color: var(--danger); }
+    .rest-warn { font-size: 9px; padding: 1px 4px; border-radius: 3px; background: var(--danger-bg); color: var(--danger); }
+
+    /* ==========================================================================
+       8. 彈窗、莫蘭迪色卡工坊與輕提示
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 41, 38, 0.36);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: rgba(255, 252, 246, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 14px 40px rgba(44, 41, 38, 0.18);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(245, 241, 232, 0.55);
+    }
+
+    .form-field { display: flex; flex-direction: column; gap: 5px; }
+    .form-field label { font-size: 12px; color: var(--ink-muted); }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .nudge-row { display: flex; gap: 4px; margin-top: 4px; }
+    .nudge-row button { flex: 1; padding: 3px 4px; font-size: 11px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: rgba(245, 241, 232, 0.6);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    /* 色卡工坊 */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .cat-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 253, 248, 0.8);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .cat-chip.active {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+
+    .swatch-dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(44, 41, 38, 0.2);
+      flex-shrink: 0;
+    }
+
+    .morandi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .morandi-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 253, 248, 0.85);
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .morandi-item:hover { border-color: var(--ink-muted); }
+
+    .toast-box {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #FFFDF9;
+      padding: 9px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s;
+      z-index: 200;
+      box-shadow: 0 6px 20px rgba(44, 41, 38, 0.25);
+    }
+
+    .toast-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 窄屏與直屏適配 */
+    .mobile-subtabs {
+      display: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .mobile-subtabs button {
+      flex: 1;
+      border: none;
+      border-radius: 0;
+      padding: 8px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      border-bottom: 2px solid transparent;
+      background: transparent;
+    }
+
+    .mobile-subtabs button.active {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--theme);
+    }
+
+    @media (max-width: 960px) {
+      .app-header { grid-template-columns: auto 1fr auto; padding: 0 10px; gap: 6px; }
+      .header-date-meta, .brand-ym { display: none; }
+      .workspace[data-view="today"] { grid-template-columns: 1fr; }
+      .workspace[data-view="today"] .col-pane { display: none; }
+      .workspace[data-view="today"][data-mobile-pane="left"] .col-left { display: flex; }
+      .workspace[data-view="today"][data-mobile-pane="mid"] .col-mid { display: flex; }
+      .workspace[data-view="today"][data-mobile-pane="right"] .col-right { display: flex; }
+      .workspace[data-view="week"], .workspace[data-view="month"] { grid-template-columns: 1fr; }
+      .workspace[data-view="week"] .col-right, .workspace[data-view="month"] .col-right { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部刊頭 -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-title">時序</div>
+        <div class="brand-ym" id="brand-ym"></div>
+      </div>
+
+      <div class="header-center">
+        <div class="header-date-meta" id="header-date-meta"></div>
+        <div class="view-switcher" role="tablist">
+          <button id="btn-view-today" class="active" onclick="setView('today')">今日</button>
+          <button id="btn-view-week" onclick="setView('week')">週</button>
+          <button id="btn-view-month" onclick="setView('month')">月</button>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="nav-group">
+          <button onclick="shiftDate(-1)" title="上一頁">‹</button>
+          <button onclick="goToday()">今天</button>
+          <button onclick="shiftDate(1)" title="下一頁">›</button>
+        </div>
+        <button onclick="openPaletteModal()" title="自訂莫蘭迪色卡與半透明度"><span class="palette-dot"></span>色卡</button>
+        <button id="btn-undo" onclick="undo()" disabled title="撤銷上一步">撤銷</button>
+        <button onclick="openSettingsModal()" title="設定與備份">設定</button>
+      </div>
+    </header>
+
+    <!-- 窄屏今日分欄切換 -->
+    <div class="mobile-subtabs" id="mobile-subtabs">
+      <button id="mob-tab-left" onclick="setMobilePane('left')">今日看板</button>
+      <button id="mob-tab-mid" class="active" onclick="setMobilePane('mid')">時間軸</button>
+      <button id="mob-tab-right" onclick="setMobilePane('right')">課池／排單／帳本</button>
+    </div>
+
+    <!-- 主工作區 -->
+    <main class="workspace" id="workspace" data-view="today" data-mobile-pane="mid">
+      <!-- 左欄：今日看板與左下角復古小票 -->
+      <aside class="col-pane col-left" id="col-left"></aside>
+
+      <!-- 中欄：24 小時可滑動跨夜時間軸 -->
+      <section class="col-pane col-mid" id="col-mid">
+        <div class="mid-toolbar">
+          <span style="font-size:13px;font-weight:600;color:var(--ink-muted)" id="mid-date-title"></span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button onclick="openShiftModal(null)">+ 排班</button>
+            <button class="practice-btn" onclick="openStudyModal(null, 'practice')">+ 練習</button>
+            <button onclick="openStudyModal(null, 'listen')">+ 聽課</button>
+          </div>
+        </div>
+        <div id="overdue-banner-slot"></div>
+        <div id="tray-banner-slot"></div>
+        <div class="timeline-scroll" id="timeline-scroll">
+          <div class="timeline-canvas" id="timeline-canvas"></div>
+        </div>
+      </section>
+
+      <!-- 週／月主畫布容器 -->
+      <section class="wm-container" id="wm-container">
+        <div class="wm-topbar">
+          <div class="compact-receipt" id="compact-receipt" onclick="toggleCurrencyMode()" title="點擊切換原幣分列／主幣折算"></div>
+          <div class="stamp-bar" id="stamp-bar"></div>
+          <button id="btn-toggle-right" onclick="toggleRightPanel()">收合側欄</button>
+        </div>
+        <div id="wm-content" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;"></div>
+      </section>
+
+      <!-- 右欄：課池 ｜ 排單 ｜ 帳本 -->
+      <aside class="col-pane col-right" id="col-right">
+        <div class="right-tabs">
+          <button id="rtab-courses" class="active" onclick="setRightTab('courses')">課池</button>
+          <button id="rtab-commissions" onclick="setRightTab('commissions')">排單</button>
+          <button id="rtab-ledger" onclick="setRightTab('ledger')">帳本</button>
+        </div>
+        <div class="right-body" id="right-body"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 通用彈窗 -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <!-- 輕提示 -->
+  <div class="toast-box" id="toast-box"></div>
+
+  <script>
+    /* ==========================================================================
+       1. 常數、18 色莫蘭迪色卡、澳門法定三工紅日與空白初始狀態
+       ========================================================================== */
+    const STORAGE_KEY = 'shixu_pwa_state_v2';
+    const FONT_DB_NAME = 'shixu_fonts_db';
+    const FONT_STORE = 'fonts';
+    const CURRENCIES = ['MOP', 'HKD', 'CNY', 'TWD', 'USD'];
+    const WEEKDAY_NAMES = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+    const MORANDI_PALETTE = [
+      { name: '柔霧紫', hex: '#9E8FB2' },
+      { name: '丁香灰', hex: '#B6A9C8' },
+      { name: '霧霾藍', hex: '#7B92AA' },
+      { name: '灰藍青', hex: '#6E8194' },
+      { name: '暮色靛', hex: '#636E87' },
+      { name: '海鹽藍灰', hex: '#879EAA' },
+      { name: '鼠尾草綠', hex: '#7E9A8B' },
+      { name: '灰豆綠', hex: '#8FA394' },
+      { name: '淺苔灰', hex: '#989E8B' },
+      { name: '暖陶土粉', hex: '#C28E85' },
+      { name: '煙燻玫瑰', hex: '#B5838D' },
+      { name: '乾燥無花果', hex: '#9A7482' },
+      { name: '燕麥奶茶', hex: '#B8A38E' },
+      { name: '焦糖琥珀', hex: '#B88B65' },
+      { name: '銀杏暖黃', hex: '#C4A876' },
+      { name: '暖砂褐', hex: '#A6927E' },
+      { name: '石墨青', hex: '#5E6B73' },
+      { name: '雲霧灰', hex: '#8C8A87' }
+    ];
+
+    const COLOR_CATEGORIES = [
+      { key: 'theme', label: '主題強調色' },
+      { key: 'shiftA', label: 'A 更' },
+      { key: 'shiftC', label: 'C 更' },
+      { key: 'shiftB', label: 'B 更' },
+      { key: 'listen', label: '聽課（輸入）' },
+      { key: 'practice', label: '練習（重點）' },
+      { key: 'free', label: '自由練習' },
+      { key: 'comm', label: '畫師接稿' }
+    ];
+
+    const DEFAULT_COLORS = {
+      theme: '#9E8FB2',
+      shiftA: '#B8A38E',
+      shiftC: '#879EAA',
+      shiftB: '#636E87',
+      listen: '#9E8FB2',
+      practice: '#7E9A8B',
+      free: '#C28E85',
+      comm: '#B88B65'
+    };
+
+    const MACAU_HOLIDAYS = {
+      '2026-01-01': '元旦',
+      '2026-02-17': '農曆正月初一',
+      '2026-02-18': '農曆正月初二',
+      '2026-02-19': '農曆正月初三',
+      '2026-04-05': '清明節',
+      '2026-05-01': '勞動節',
+      '2026-09-26': '中秋節翌日',
+      '2026-10-01': '國慶節',
+      '2026-10-18': '重陽節',
+      '2026-12-20': '回歸紀念日',
+      '2027-01-01': '元旦',
+      '2027-02-06': '農曆正月初一',
+      '2027-02-07': '農曆正月初二',
+      '2027-02-08': '農曆正月初三',
+      '2027-04-05': '清明節',
+      '2027-05-01': '勞動節',
+      '2027-09-16': '中秋節翌日',
+      '2027-10-01': '國慶節',
+      '2027-10-08': '重陽節',
+      '2027-12-20': '回歸紀念日'
+    };
+
+    function createDefaultState() {
+      return {
+        settings: {
+          targetHours: 120,
+          baseCurrency: 'MOP',
+          hourlyRate: 0,
+          currencyDisplayMode: 'converted', // 'converted' | 'separate'
+          rates: { MOP: 1, HKD: 1.03, CNY: 1.11, TWD: 0.25, USD: 8.05 },
+          commuteOut: 75,
+          commuteIn: 60,
+          colors: { ...DEFAULT_COLORS },
+          blockOpacity: 0.20,
+          cardOpacity: 0.72,
+          stamps: {
+            A: { startMin: 540, endMin: 1080, restMins: 60 },
+            C: { startMin: 720, endMin: 1260, restMins: 60 },
+            B_weekend: { startMin: 870, endMin: 1440, restMins: 60 }, // 五六 14:30-24:00
+            B_weekday: { startMin: 810, endMin: 1380, restMins: 60 }  // 日至四 13:30-23:00
+          },
+          commissionMonthFilter: 'all',
+          showArchivedCommissions: false
+        },
+        shifts: [],
+        courses: [],
+        studySlots: [],
+        commissions: []
+      };
+    }
+
+    let state = loadState();
+    let undoStack = [];
+    let currentView = 'today';
+    let currentRightTab = 'courses';
+    let currentDate = getTodayStr();
+    let activeStamp = null; // null | 'A' | 'C' | 'B'
+    let rightCollapsed = false;
+    let shouldAutoScrollTimeline = true;
+    let activeColorCat = 'practice';
+
+    /* ==========================================================================
+       2. 色彩動態演算引擎（含短班自動調淺與半透明套用）
+       ========================================================================== */
+    function hexToRgb(hex) {
+      const h = (hex || '#9E8FB2').replace('#', '');
+      const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+
+    function rgbaStr(hex, alpha) {
+      const { r, g, b } = hexToRgb(hex);
+      return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+    }
+
+    function lightenHex(hex, amount = 0.32) {
+      const { r, g, b } = hexToRgb(hex);
+      const nr = Math.round(r + (248 - r) * amount);
+      const ng = Math.round(g + (245 - g) * amount);
+      const nb = Math.round(b + (238 - b) * amount);
+      return `#${[nr, ng, nb].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function applyThemeColors() {
+      const root = document.documentElement.style;
+      const c = { ...DEFAULT_COLORS, ...(state.settings.colors || {}) };
+      const op = Number(state.settings.blockOpacity ?? 0.20);
+      const shortOp = Math.max(0.08, op * 0.72);
+      const cardOp = Number(state.settings.cardOpacity ?? 0.72);
+
+      root.setProperty('--card-alpha', cardOp);
+      root.setProperty('--theme', c.theme);
+      root.setProperty('--theme-bg', rgbaStr(c.theme, Math.max(0.14, op * 0.9)));
+
+      const mapShift = (key, varPrefix) => {
+        const light = lightenHex(c[key], 0.34);
+        root.setProperty(`--${varPrefix}-bar`, c[key]);
+        root.setProperty(`--${varPrefix}-bg`, rgbaStr(c[key], op));
+        root.setProperty(`--${varPrefix}-short-bar`, light);
+        root.setProperty(`--${varPrefix}-short-bg`, rgbaStr(light, shortOp));
+      };
+      mapShift('shiftA', 'shift-a');
+      mapShift('shiftC', 'shift-c');
+      mapShift('shiftB', 'shift-b');
+
+      root.setProperty('--listen-bar', c.listen);
+      root.setProperty('--listen-bg', rgbaStr(c.listen, op));
+      root.setProperty('--practice-bar', c.practice);
+      root.setProperty('--practice-bg', rgbaStr(c.practice, op));
+      root.setProperty('--free-bar', c.free);
+      root.setProperty('--free-bg', rgbaStr(c.free, op));
+      root.setProperty('--comm-bar', c.comm);
+      root.setProperty('--comm-bg', rgbaStr(c.comm, op));
+    }
+
+    /* ==========================================================================
+       3. 狀態存取與單步撤銷
+       ========================================================================== */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        return {
+          ...def,
+          ...parsed,
+          settings: {
+            ...def.settings,
+            ...(parsed.settings || {}),
+            colors: { ...def.settings.colors, ...((parsed.settings && parsed.settings.colors) || {}) },
+            rates: { ...def.settings.rates, ...((parsed.settings && parsed.settings.rates) || {}) },
+            stamps: { ...def.settings.stamps, ...((parsed.settings && parsed.settings.stamps) || {}) }
+          }
+        };
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('本機儲存空間不足，請先匯出 JSON 備份');
+      }
+    }
+
+    function pushUndo() {
+      undoStack.push(JSON.stringify(state));
+      if (undoStack.length > 30) undoStack.shift();
+      document.getElementById('btn-undo').disabled = undoStack.length === 0;
+    }
+
+    function undo() {
+      if (!undoStack.length) return;
+      state = JSON.parse(undoStack.pop());
+      saveState();
+      applyThemeColors();
+      document.getElementById('btn-undo').disabled = undoStack.length === 0;
+      renderAll();
+      showToast('已撤銷上一步操作');
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    /* ==========================================================================
+       4. 日期、時間與多幣種格式化工具
+       ========================================================================== */
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseDateStr(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateStr(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDays(str, delta) {
+      const d = parseDateStr(str);
+      d.setDate(d.getDate() + delta);
+      return formatDateStr(d);
+    }
+
+    function fmtMins(totalMins) {
+      const m = Math.round(totalMins || 0);
+      if (m <= 0) return '0h';
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      if (h === 0) return `${r}m`;
+      if (r === 0) return `${h}h`;
+      return `${h}h ${r}m`;
+    }
+
+    function fmtClockShort(mins) {
+      let m = Math.round(mins);
+      if (m === 1440) return '24:00';
+      while (m < 0) m += 1440;
+      m = m % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+
+    function fmtTimeInput(mins) {
+      let m = Math.round(mins);
+      while (m < 0) m += 1440;
+      m = m % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+
+    function parseClockInput(val, refStartMin = null) {
+      if (!val) return 0;
+      const [h, m] = val.split(':').map(Number);
+      let total = (h || 0) * 60 + (m || 0);
+      if (refStartMin !== null && total <= refStartMin) total += 1440;
+      return total;
+    }
+
+    function convertCurrency(amount, fromCur, toCur) {
+      if (fromCur === toCur) return amount;
+      const rates = state.settings.rates;
+      return (amount * (rates[fromCur] || 1)) / (rates[toCur] || 1);
+    }
+
+    function fmtMoney(amount, currency) {
+      return `${currency} ${Math.round(amount || 0).toLocaleString('zh-Hant')}`;
+    }
+
+    function formatCurrencySummary(byCur, convertedVal) {
+      const baseCur = state.settings.baseCurrency;
+      if (state.settings.currencyDisplayMode === 'converted') return fmtMoney(convertedVal, baseCur);
+      const entries = Object.entries(byCur).filter(([, v]) => Math.round(v) > 0);
+      if (!entries.length) return fmtMoney(0, baseCur);
+      return entries.map(([k, v]) => fmtMoney(v, k)).join(' ＋ ');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    /* ==========================================================================
+       5. 班次底層自動判更、B 更星期預設、休息推算與薪酬精算
+       ========================================================================== */
+    function classifyShift(startMin) {
+      const m = ((startMin % 1440) + 1440) % 1440;
+      if (m < 630) return 'A';      // < 10:30
+      if (m < 780) return 'C';      // 10:30 - 12:59
+      return 'B';                   // >= 13:00
+    }
+
+    function suggestRestMins(onSiteMins) {
+      if (onSiteMins < 390) return 30;  // < 6.5h
+      if (onSiteMins < 585) return 60;  // 6.5h - 9.74h
+      return 90;                        // >= 9.75h
+    }
+
+    function getPresetForStamp(stampKey, dateStr) {
+      if (stampKey === 'B') {
+        const day = parseDateStr(dateStr).getDay();
+        // 週五(5)與週六(6)預設 14:30-24:00；週日(0)至週四(1-4)預設 13:30-23:00
+        return (day === 5 || day === 6) ? state.settings.stamps.B_weekend : state.settings.stamps.B_weekday;
+      }
+      return state.settings.stamps[stampKey];
+    }
+
+    function getShiftCalc(sh) {
+      const onSiteMins = Math.max(0, sh.endMin - sh.startMin);
+      const restMins = sh.restMins ?? suggestRestMins(onSiteMins);
+      const paidMins = Math.max(0, onSiteMins - restMins);
+      const type = classifyShift(sh.startMin);
+      const isShort = onSiteMins < 420 || paidMins <= 360;
+      const rate = (sh.hourlyRate !== null && sh.hourlyRate !== undefined && sh.hourlyRate !== '')
+        ? Number(sh.hourlyRate)
+        : Number(state.settings.hourlyRate || 0);
+      const currency = sh.currency || state.settings.baseCurrency;
+      const mult = sh.isTriple ? 3 : (Number(sh.multiplier) || 1);
+      const pay = (paidMins / 60) * rate * mult;
+      const commuteOut = sh.commuteOut ?? state.settings.commuteOut;
+      const commuteIn = sh.commuteIn ?? state.settings.commuteIn;
+      return { onSiteMins, restMins, paidMins, type, isShort, rate, currency, mult, pay, commuteOut, commuteIn };
+    }
+
+    function isRestShortOnDate(dateStr) {
+      const prevDate = addDays(dateStr, -1);
+      const prevShifts = state.shifts.filter(s => s.date === prevDate);
+      const currShifts = state.shifts.filter(s => s.date === dateStr);
+      if (!prevShifts.length || !currShifts.length) return false;
+      const latestPrevEnd = Math.max(...prevShifts.map(s => s.endMin));
+      const earliestCurrStart = Math.min(...currShifts.map(s => s.startMin));
+      return (earliestCurrStart + 1440) - latestPrevEnd < 480;
+    }
+
+    /* ==========================================================================
+       6. 嚴格順流＋單堂「聽課＋練習」雙管齊下引擎
+       ========================================================================== */
+    function computeCourseFlow() {
+      const queue = state.courses.map(c => ({
+        id: c.id,
+        title: c.title,
+        listenTotal: c.listenMins || 0,
+        practiceTotal: c.practiceMins || 0,
+        listenDone: 0,
+        practiceDone: 0,
+        listenPlanned: 0,
+        practicePlanned: 0,
+        manualCompleted: Boolean(c.manualCompleted)
+      }));
+
+      const courseSlots = state.studySlots
+        .filter(s => (s.type === 'listen' || s.type === 'practice') && !s.commissionId)
+        .sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          const sa = a.startMin === null ? 9999 : a.startMin;
+          const sb = b.startMin === null ? 9999 : b.startMin;
+          if (sa !== sb) return sa - sb;
+          return a.id.localeCompare(b.id);
+        });
+
+      const slotMap = {};
+
+      // 第一步：已完成槽位依序歸屬至當前進行中單元（同單元內聽課與練習並行）
+      let activeIdx = 0;
+      const advanceIfComplete = () => {
+        while (activeIdx < queue.length) {
+          const cur = queue[activeIdx];
+          const doneBoth = cur.manualCompleted || (cur.listenDone >= cur.listenTotal && cur.practiceDone >= cur.practiceTotal);
+          if (doneBoth) activeIdx++;
+          else break;
+        }
+      };
+      advanceIfComplete();
+
+      for (const slot of courseSlots.filter(s => s.done)) {
+        advanceIfComplete();
+        const actual = slot.actualMins || slot.durationMins;
+        if (activeIdx >= queue.length) {
+          slotMap[slot.id] = { courseId: null, title: slot.type === 'practice' ? '延伸練習' : '延伸聽課', completes: false };
+          continue;
+        }
+        const cur = queue[activeIdx];
+        if (slot.type === 'listen') {
+          cur.listenDone += actual;
+        } else {
+          cur.practiceDone += actual;
+          if (slot.marksCourseComplete) cur.manualCompleted = true;
+        }
+        const completed = cur.manualCompleted || (cur.listenDone >= cur.listenTotal && cur.practiceDone >= cur.practiceTotal);
+        slotMap[slot.id] = { courseId: cur.id, title: cur.title, completes: completed };
+        if (completed) activeIdx++;
+      }
+
+      // 第二步：未完成槽位依序順流預覽（當前單元未結清前，下一單元不插隊）
+      let pIdx = activeIdx;
+      const pListenRem = queue.map(c => c.manualCompleted ? 0 : Math.max(0, c.listenTotal - c.listenDone));
+      const pPracticeRem = queue.map(c => c.manualCompleted ? 0 : Math.max(0, c.practiceTotal - c.practiceDone));
+
+      const advancePlanned = () => {
+        while (pIdx < queue.length && pListenRem[pIdx] <= 0 && pPracticeRem[pIdx] <= 0) pIdx++;
+      };
+      advancePlanned();
+
+      for (const slot of courseSlots.filter(s => !s.done)) {
+        advancePlanned();
+        if (pIdx >= queue.length) {
+          slotMap[slot.id] = { courseId: null, title: '完課後自由練習', completes: false };
+          continue;
+        }
+        const cur = queue[pIdx];
+        if (slot.type === 'listen') {
+          pListenRem[pIdx] = Math.max(0, pListenRem[pIdx] - slot.durationMins);
+          cur.listenPlanned += slot.durationMins;
+        } else {
+          pPracticeRem[pIdx] = Math.max(0, pPracticeRem[pIdx] - slot.durationMins);
+          cur.practicePlanned += slot.durationMins;
+        }
+        const completes = pListenRem[pIdx] <= 0 && pPracticeRem[pIdx] <= 0;
+        slotMap[slot.id] = { courseId: cur.id, title: cur.title, completes };
+        if (completes) pIdx++;
+      }
+
+      const activeCourse = queue[activeIdx] || null;
+      return { queue, slotMap, activeCourse };
+    }
+
+    function getSlotMeta(slot, flow) {
+      if (slot.commissionId) {
+        const cm = state.commissions.find(c => c.id === slot.commissionId);
+        return { title: cm ? cm.title : '畫師接稿', tag: '接稿', cls: 'comm' };
+      }
+      if (slot.type === 'free') {
+        return { title: slot.note ? slot.note : '自由練習', tag: '自由', cls: 'free' };
+      }
+      const info = flow.slotMap[slot.id];
+      const baseTitle = info ? info.title : (slot.type === 'practice' ? '速寫練習' : '正課聽講');
+      const title = info && info.completes ? `${baseTitle}（完課）` : baseTitle;
+      return {
+        title,
+        tag: slot.type === 'practice' ? '練習' : '聽課',
+        cls: slot.type === 'practice' ? 'practice' : 'listen'
+      };
+    }
+
+    /* ==========================================================================
+       7. 單日負荷、月度統計與聽練比核算
+       ========================================================================== */
+    function getDayMetrics(dateStr) {
+      const shifts = state.shifts.filter(s => s.date === dateStr);
+      const slots = state.studySlots.filter(s => s.date === dateStr);
+      let onSiteMins = 0, paidMins = 0, commuteMins = 0;
+      shifts.forEach(sh => {
+        const c = getShiftCalc(sh);
+        onSiteMins += c.onSiteMins;
+        paidMins += c.paidMins;
+        commuteMins += c.commuteOut + c.commuteIn;
+      });
+      let practiceMins = 0, listenMins = 0, freeMins = 0, commMins = 0;
+      slots.forEach(sl => {
+        const mins = sl.done && sl.actualMins ? sl.actualMins : sl.durationMins;
+        if (sl.commissionId) commMins += mins;
+        else if (sl.type === 'practice') practiceMins += mins;
+        else if (sl.type === 'listen') listenMins += mins;
+        else freeMins += mins;
+      });
+      const studyMins = practiceMins + listenMins + freeMins;
+      const totalLoadMins = onSiteMins + commuteMins + studyMins + commMins;
+      return { shifts, slots, onSiteMins, paidMins, commuteMins, practiceMins, listenMins, freeMins, studyMins, commMins, totalLoadMins };
+    }
+
+    function getMonthMetrics(ym) {
+      const shifts = state.shifts.filter(s => s.date.startsWith(ym));
+      const slots = state.studySlots.filter(s => s.date.startsWith(ym));
+      let paidMins = 0, normalPaidMins = 0, triplePaidMins = 0, verifiedCount = 0;
+      const payByCur = {};
+      let convertedPay = 0;
+      const baseCur = state.settings.baseCurrency;
+
+      shifts.forEach(sh => {
+        const c = getShiftCalc(sh);
+        paidMins += c.paidMins;
+        if (sh.isTriple) triplePaidMins += c.paidMins;
+        else normalPaidMins += c.paidMins;
+        if (sh.verified) verifiedCount++;
+        payByCur[c.currency] = (payByCur[c.currency] || 0) + c.pay;
+        convertedPay += convertCurrency(c.pay, c.currency, baseCur);
+      });
+
+      let practiceMins = 0, listenMins = 0, freeMins = 0, commMins = 0;
+      slots.forEach(sl => {
+        const mins = sl.done && sl.actualMins ? sl.actualMins : sl.durationMins;
+        if (sl.commissionId) commMins += mins;
+        else if (sl.type === 'practice') practiceMins += mins;
+        else if (sl.type === 'listen') listenMins += mins;
+        else freeMins += mins;
+      });
+
+      const comms = state.commissions.filter(c => (c.payMonth || '').startsWith(ym));
+      const commRecByCur = {}, commPenByCur = {};
+      let commRecConv = 0, commPenConv = 0;
+      comms.forEach(c => {
+        const cur = c.currency || baseCur;
+        const rec = Number(c.deposit || 0) + (c.balancePaid ? Number(c.balance || 0) : 0);
+        const pen = Math.max(0, Number(c.total || 0) - rec);
+        if (rec > 0) { commRecByCur[cur] = (commRecByCur[cur] || 0) + rec; commRecConv += convertCurrency(rec, cur, baseCur); }
+        if (pen > 0) { commPenByCur[cur] = (commPenByCur[cur] || 0) + pen; commPenConv += convertCurrency(pen, cur, baseCur); }
+      });
+
+      return {
+        shiftCount: shifts.length, verifiedCount,
+        paidMins, normalPaidMins, triplePaidMins,
+        payByCur, convertedPay,
+        practiceMins, listenMins, freeMins, commMins,
+        commRecByCur, commPenByCur, commRecConv, commPenConv
+      };
+    }
+
+    /* ==========================================================================
+       8. 空檔偵測與智慧塞課（含雙管齊下）
+       ========================================================================== */
+    function getOccupiedIntervals(dateStr) {
+      const ivs = [];
+      state.shifts.filter(s => s.date === dateStr).forEach(sh => {
+        const c = getShiftCalc(sh);
+        ivs.push({ start: Math.max(0, sh.startMin - c.commuteOut), end: sh.endMin + c.commuteIn });
+      });
+      state.studySlots.filter(s => s.date === dateStr && s.startMin !== null).forEach(sl => {
+        ivs.push({ start: sl.startMin, end: sl.startMin + sl.durationMins });
+      });
+      ivs.sort((a, b) => a.start - b.start);
+      const merged = [];
+      for (const iv of ivs) {
+        if (!merged.length || iv.start > merged[merged.length - 1].end) merged.push({ ...iv });
+        else merged[merged.length - 1].end = Math.max(merged[merged.length - 1].end, iv.end);
+      }
+      return merged;
+    }
+
+    function getDaytimeGaps(dateStr) {
+      const occ = getOccupiedIntervals(dateStr);
+      const gaps = [];
+      let cursor = 420, limit = 1410;
+      for (const iv of occ) {
+        if (iv.end <= cursor) continue;
+        if (iv.start >= limit) break;
+        if (iv.start > cursor) {
+          const gEnd = Math.min(iv.start, limit);
+          if (gEnd - cursor >= 60) gaps.push({ start: cursor, end: gEnd });
+        }
+        cursor = Math.max(cursor, iv.end);
+      }
+      if (limit - cursor >= 60) gaps.push({ start: cursor, end: limit });
+      return gaps;
+    }
+
+    function findSafeStartForSlot(dateStr, durationMins, extraOcc = []) {
+      const m = getDayMetrics(dateStr);
+      if (m.totalLoadMins + durationMins > 840) return null;
+      const occ = [...getOccupiedIntervals(dateStr), ...extraOcc].sort((a, b) => a.start - b.start);
+      const firstShift = state.shifts.filter(s => s.date === dateStr).sort((a, b) => a.startMin - b.startMin)[0];
+
+      if (firstShift) {
+        const c = getShiftCalc(firstShift);
+        const depart = firstShift.startMin - c.commuteOut;
+        const ideal = depart - durationMins - 15;
+        if (ideal >= 540 && !occ.some(iv => !(ideal + durationMins <= iv.start || ideal >= iv.end))) {
+          return ideal;
+        }
+      }
+      let cursor = 570, limit = 1350;
+      for (const iv of occ) {
+        if (iv.end <= cursor) continue;
+        if (iv.start - cursor >= durationMins) return cursor;
+        cursor = Math.max(cursor, iv.end + 15);
+      }
+      return limit - cursor >= durationMins ? cursor : null;
+    }
+
+    function quickAddTrackSlot(type, durationMins) {
+      pushUndo();
+      const startMin = findSafeStartForSlot(currentDate, durationMins);
+      state.studySlots.push({
+        id: uid(),
+        date: currentDate,
+        startMin,
+        durationMins,
+        type, // 'practice' | 'listen' | 'free'
+        done: false,
+        actualMins: null,
+        marksCourseComplete: false,
+        note: ''
+      });
+      saveState();
+      renderAll();
+      const lbl = type === 'practice' ? '練習' : (type === 'listen' ? '聽課' : '自由練習');
+      showToast(startMin === null ? `已將 ${lbl}（${fmtMins(durationMins)}）置入今日未定時段` : `已排入 ${fmtClockShort(startMin)} ${lbl}（${fmtMins(durationMins)}）`);
+    }
+
+    function openDualTrackModal(presetStart = null) {
+      openModal(`
+        <div class="modal-header">
+          <span>雙管齊下（聽課＋練習）</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:12px;color:var(--ink-muted)">一次將「聽課（輸入）」與「練習（重點輸出）」依序排入當日安全空檔。</div>
+          <div class="form-row-2">
+            <div class="form-field">
+              <label>聽課時長（分鐘）</label>
+              <input type="number" id="dual-listen" value="90" min="30" step="15" />
+            </div>
+            <div class="form-field">
+              <label>練習時長（分鐘 · 重點）</label>
+              <input type="number" id="dual-practice" value="90" min="30" step="15" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span></span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="practice-btn" onclick="executeDualTrack(${presetStart === null ? 'null' : presetStart})">立即排入</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeDualTrack(presetStart) {
+      const lMins = Math.max(15, Number(document.getElementById('dual-listen').value) || 90);
+      const pMins = Math.max(15, Number(document.getElementById('dual-practice').value) || 90);
+      pushUndo();
+      let s1 = presetStart !== null ? presetStart : findSafeStartForSlot(currentDate, lMins + pMins + 15);
+      let s2 = null;
+      if (s1 !== null) {
+        s2 = s1 + lMins + 15;
+      } else {
+        s1 = findSafeStartForSlot(currentDate, lMins);
+        const extra = s1 !== null ? [{ start: s1, end: s1 + lMins }] : [];
+        s2 = findSafeStartForSlot(currentDate, pMins, extra);
+      }
+      state.studySlots.push(
+        { id: uid(), date: currentDate, startMin: s1, durationMins: lMins, type: 'listen', done: false, actualMins: null, marksCourseComplete: false, note: '' },
+        { id: uid(), date: currentDate, startMin: s2, durationMins: pMins, type: 'practice', done: false, actualMins: null, marksCourseComplete: false, note: '' }
+      );
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('已排入聽課＋練習雙管齊下時段');
+    }
+
+    /* ==========================================================================
+       9. 主渲染總管
+       ========================================================================== */
+    function renderAll() {
+      const flow = computeCourseFlow();
+      const ws = document.getElementById('workspace');
+      ws.dataset.view = currentView;
+      ws.classList.toggle('right-collapsed', rightCollapsed);
+
+      document.getElementById('btn-view-today').classList.toggle('active', currentView === 'today');
+      document.getElementById('btn-view-week').classList.toggle('active', currentView === 'week');
+      document.getElementById('btn-view-month').classList.toggle('active', currentView === 'month');
+      document.getElementById('mobile-subtabs').style.display = (currentView === 'today' && window.innerWidth <= 960) ? 'flex' : 'none';
+
+      renderHeader();
+      if (currentView === 'today') {
+        renderLeftDashboard(flow);
+        renderTimeline(flow);
+      } else {
+        renderWmTopbar();
+        if (currentView === 'week') renderWeekView(flow);
+        else renderMonthView(flow);
+      }
+      renderRightPanel(flow);
+    }
+
+    function renderHeader() {
+      const d = parseDateStr(currentDate);
+      document.getElementById('brand-ym').textContent = `${d.getFullYear()} · ${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const holiday = MACAU_HOLIDAYS[currentDate];
+      document.getElementById('header-date-meta').innerHTML = `
+        <span>${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAY_NAMES[d.getDay()]}</span>
+        ${holiday ? `<span class="holiday-tag">法定三工 3× · ${holiday}</span>` : ''}
+      `;
+    }
+
+    /* ==========================================================================
+       10. 左欄渲染（負荷與倒數、雙管齊下推進卡、左下角復古小票）
+       ========================================================================== */
+    function renderLeftDashboard(flow) {
+      const left = document.getElementById('col-left');
+      const m = getDayMetrics(currentDate);
+      const ym = currentDate.slice(0, 7);
+      const mm = getMonthMetrics(ym);
+
+      const ratio = Math.min(1, m.totalLoadMins / 840);
+      const arcLen = 157;
+      const dashOffset = arcLen * (1 - ratio);
+      const gaugeColor = m.totalLoadMins >= 840 ? 'var(--danger)' : (m.totalLoadMins >= 660 ? 'var(--amber)' : 'var(--theme)');
+
+      let statusHtml = '';
+      if (m.shifts.length) {
+        const first = [...m.shifts].sort((a, b) => a.startMin - b.startMin)[0];
+        const c = getShiftCalc(first);
+        const departMin = first.startMin - c.commuteOut;
+        let cd = `預計 ${fmtClockShort(first.startMin)} 到崗`;
+        if (currentDate === getTodayStr()) {
+          const now = new Date();
+          const nowMin = now.getHours() * 60 + now.getMinutes();
+          const diff = departMin - nowMin;
+          if (diff > 0) cd = `距離出門還有 ${fmtMins(diff)}`;
+          else if (nowMin < first.startMin) cd = '去程通勤中';
+          else if (nowMin < first.endMin) cd = `在崗中 · 距離崗 ${fmtMins(first.endMin - nowMin)}`;
+          else cd = '今日班次已結束';
+        }
+        statusHtml = `
+          <div class="depart-headline">${fmtClockShort(departMin)} 出門</div>
+          <div class="depart-sub">去程 ${c.commuteOut} 分 · ${cd}</div>
+        `;
+      } else {
+        const tmr = addDays(currentDate, 1);
+        const tmrSh = state.shifts.filter(s => s.date === tmr).sort((a, b) => a.startMin - b.startMin)[0];
+        let tmrTxt = '明日無排班';
+        if (tmrSh) {
+          const tc = getShiftCalc(tmrSh);
+          tmrTxt = `明日 ${fmtClockShort(tmrSh.startMin - tc.commuteOut)} 出門（${fmtClockShort(tmrSh.startMin)} 上班）`;
+        }
+        statusHtml = `
+          <div class="depart-headline">今日休假</div>
+          <div class="depart-sub">專注聽練 · ${tmrTxt}</div>
+        `;
+      }
+
+      const margin = 840 - m.totalLoadMins;
+      const marginTxt = margin >= 0 ? `距紅線 ${fmtMins(margin)}` : `超標 ${fmtMins(-margin)}`;
+      const restWarn = isRestShortOnDate(currentDate) ? `<span class="rest-warn">休不足8h</span>` : '';
+
+      // 雙管齊下推進卡
+      let activeHtml = '';
+      if (!state.courses.length) {
+        activeHtml = `
+          <div style="text-align:center;padding:8px 0;">
+            <div style="font-size:12px;color:var(--ink-faint);margin-bottom:8px;">尚未匯入課程清單</div>
+            <button class="primary" onclick="openCourseBatchModal()">前往課池匯入</button>
+          </div>
+        `;
+      } else if (!flow.activeCourse) {
+        activeHtml = `
+          <div style="font-size:13px;font-weight:600;color:var(--practice-bar)">全部課程已達標結課</div>
+          <div style="margin-top:8px;display:flex;gap:6px;">
+            <button onclick="openStudyModal(null, 'free')">+ 自由練習</button>
+            <button onclick="openCourseBatchModal()">補充課表</button>
+          </div>
+        `;
+      } else {
+        const ac = flow.activeCourse;
+        const pPct = ac.practiceTotal > 0 ? Math.min(100, Math.round((ac.practiceDone / ac.practiceTotal) * 100)) : 100;
+        const lPct = ac.listenTotal > 0 ? Math.min(100, Math.round((ac.listenDone / ac.listenTotal) * 100)) : 100;
+        activeHtml = `
+          <div style="font-weight:700;font-size:14px;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(ac.title)}</div>
+
+          <div class="track-box practice-focus">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+              <span><strong>練習</strong> <span class="focus-badge">重點</span></span>
+              <span>${fmtMins(ac.practiceDone)} / ${fmtMins(ac.practiceTotal)}</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="width:${pPct}%;background:var(--practice-bar)"></div></div>
+            <div class="quick-pills">
+              <button onclick="quickAddTrackSlot('practice', 30)">+0.5h</button>
+              <button onclick="quickAddTrackSlot('practice', 60)">+1h</button>
+              <button onclick="quickAddTrackSlot('practice', 90)">+1.5h</button>
+              <button onclick="quickAddTrackSlot('practice', 120)">+2h</button>
+            </div>
+          </div>
+
+          <div class="track-box listen-track">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+              <span><strong>聽課</strong></span>
+              <span>${fmtMins(ac.listenDone)} / ${fmtMins(ac.listenTotal)}</span>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="width:${lPct}%;background:var(--listen-bar)"></div></div>
+            <div class="quick-pills">
+              <button onclick="quickAddTrackSlot('listen', 60)">+1h</button>
+              <button onclick="quickAddTrackSlot('listen', 90)">+1.5h</button>
+              <button onclick="quickAddTrackSlot('listen', 180)">+3h</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:6px;">
+            <button class="practice-btn" style="flex:1;font-size:12px;padding:5px 8px" onclick="openDualTrackModal()">雙管齊下（聽＋練）</button>
+            <button style="font-size:12px;padding:5px 8px" onclick="openStudyModal(null, 'free')">+ 自由練習</button>
+          </div>
+        `;
+      }
+
+      // 左下角復古雙細線小票
+      const targetMins = (state.settings.targetHours || 120) * 60;
+      const shiftPct = Math.min(100, Math.round((mm.paidMins / targetMins) * 100));
+      const hasPay = state.settings.hourlyRate > 0 || mm.convertedPay > 0;
+      const salaryHtml = hasPay
+        ? formatCurrencySummary(mm.payByCur, mm.convertedPay)
+        : '<span style="font-size:13px;color:var(--ink-faint);font-weight:400">點此於設定填寫時薪</span>';
+      const modeLabel = state.settings.currencyDisplayMode === 'converted' ? `折算 ${state.settings.baseCurrency}` : '原幣分列';
+
+      left.innerHTML = `
+        <div class="glass-card">
+          <div class="card-title-row">
+            <span>負荷與倒數</span>
+            <span>${restWarn} <span style="color:${margin < 0 ? 'var(--danger)' : 'var(--ink-faint)'}">${marginTxt}</span></span>
+          </div>
+          <div class="load-grid">
+            <div class="gauge-wrap">
+              <svg width="110" height="64" viewBox="0 0 120 70">
+                <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="rgba(44,41,38,0.08)" stroke-width="9" stroke-linecap="round"/>
+                <path d="M 10 60 A 50 50 0 0 1 110 60" fill="none" stroke="${gaugeColor}" stroke-width="9" stroke-linecap="round"
+                      stroke-dasharray="${arcLen}" stroke-dashoffset="${dashOffset}" style="transition:stroke-dashoffset 0.3s"/>
+              </svg>
+              <div class="gauge-text">
+                <div class="gauge-val" style="color:${gaugeColor}">${fmtMins(m.totalLoadMins)}</div>
+                <div class="gauge-sub">/ 14h</div>
+              </div>
+            </div>
+            <div>${statusHtml}</div>
+          </div>
+          <div class="load-breakdown">
+            <span>在崗 ${fmtMins(m.onSiteMins)}</span>
+            <span>通勤 ${fmtMins(m.commuteMins)}</span>
+            <span>學習 ${fmtMins(m.studyMins)}</span>
+            <span>接稿 ${fmtMins(m.commMins)}</span>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-title-row">
+            <span>當前推進單元</span>
+            <span>聽練並行 · 嚴格順流</span>
+          </div>
+          ${activeHtml}
+        </div>
+
+        <div class="receipt-card">
+          <div class="receipt-head">工時與報酬核算單</div>
+          <div class="receipt-row">
+            <span>當月排班（${ym}）</span>
+            <strong>${fmtMins(mm.paidMins)} / ${state.settings.targetHours}h</strong>
+          </div>
+          <div class="prog-bar" style="margin:3px 0 8px"><div class="prog-fill" style="width:${shiftPct}%;background:var(--shift-b-bar)"></div></div>
+          <div class="receipt-salary-box" onclick="${hasPay ? 'toggleCurrencyMode()' : 'openSettingsModal()'}" title="點擊切換顯示模式">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-muted);margin-bottom:2px">
+              <span>預估工資</span>
+              <span>${modeLabel} ⇄</span>
+            </div>
+            <div class="receipt-salary-val">${salaryHtml}</div>
+          </div>
+          <div class="receipt-foot-3">
+            <div><div style="color:var(--practice-bar);font-weight:700">練習</div><strong>${fmtMins(mm.practiceMins + mm.freeMins)}</strong></div>
+            <div><div style="color:var(--ink-muted)">聽課</div><strong>${fmtMins(mm.listenMins)}</strong></div>
+            <div><div style="color:var(--ink-muted)">接稿</div><strong>${fmtMins(mm.commMins)}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       11. 中欄：24 小時可滑動跨夜時間軸
+       ========================================================================== */
+    function renderTimeline(flow) {
+      const d = parseDateStr(currentDate);
+      document.getElementById('mid-date-title').textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAY_NAMES[d.getDay()]} · 時間流`;
+
+      // 過去 7 天內未打卡課程結算條
+      const todayStr = getTodayStr();
+      const sevenDaysAgo = addDays(todayStr, -7);
+      const overdue = state.studySlots.filter(s => !s.done && (s.type === 'practice' || s.type === 'listen') && !s.commissionId && s.date < todayStr && s.date >= sevenDaysAgo);
+      const overdueSlot = document.getElementById('overdue-banner-slot');
+      if (overdue.length) {
+        const totalOver = overdue.reduce((a, s) => a + s.durationMins, 0);
+        overdueSlot.innerHTML = `
+          <div class="sticky-banner banner-overdue">
+            <span>近日有 <strong>${overdue.length}</strong> 筆未打卡學習（${fmtMins(totalOver)}）</span>
+            <div style="display:flex;gap:5px;flex-shrink:0">
+              <button style="padding:3px 8px;font-size:11px" onclick="settleOverdue('done')">補打卡</button>
+              <button class="primary" style="padding:3px 8px;font-size:11px" onclick="settleOverdue('postpone')">順延今日</button>
+            </div>
+          </div>
+        `;
+      } else {
+        overdueSlot.innerHTML = '';
+      }
+
+      // 今日未定時段托盤
+      const unsched = state.studySlots.filter(s => s.date === currentDate && s.startMin === null);
+      const traySlot = document.getElementById('tray-banner-slot');
+      if (unsched.length) {
+        traySlot.innerHTML = `
+          <div class="sticky-banner banner-tray">
+            <span style="font-size:11px;color:var(--ink-muted)">未定時段：</span>
+            ${unsched.map(sl => {
+              const meta = getSlotMeta(sl, flow);
+              return `<div class="tray-chip ${meta.cls} ${sl.done ? 'done' : ''}" onclick="openStudyModal('${sl.id}')">
+                <span>${escapeHtml(meta.title)}</span>
+                <span class="mini-tag">${meta.tag}</span>
+                <span style="color:var(--ink-muted)">${fmtMins(sl.durationMins)}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        traySlot.innerHTML = '';
+      }
+
+      const dayShifts = state.shifts.filter(s => s.date === currentDate);
+      const daySlots = state.studySlots.filter(s => s.date === currentDate && s.startMin !== null);
+      let maxEnd = 1440;
+      dayShifts.forEach(sh => {
+        const c = getShiftCalc(sh);
+        if (sh.endMin + c.commuteIn > 1440) maxEnd = 1560;
+      });
+      daySlots.forEach(sl => { if (sl.startMin + sl.durationMins > 1440) maxEnd = 1560; });
+
+      const totalHours = Math.ceil(maxEnd / 60);
+      const canvas = document.getElementById('timeline-canvas');
+      canvas.style.height = `${totalHours * 60}px`;
+
+      let hoursHtml = '<div class="tl-night-zone"></div>';
+      for (let h = 0; h <= totalHours; h++) {
+        const lbl = h < 24 ? `${String(h).padStart(2, '0')}:00` : `次${String(h - 24).padStart(2, '0')}:00`;
+        hoursHtml += `<div class="tl-hour-row" style="top:${h * 60}px"><span class="tl-hour-label">${lbl}</span></div>`;
+      }
+
+      let nowHtml = '';
+      if (currentDate === todayStr) {
+        const now = new Date();
+        nowHtml = `<div class="tl-now-line" style="top:${now.getHours() * 60 + now.getMinutes()}px"></div>`;
+      }
+
+      let itemsHtml = '';
+
+      // 1. 日間空檔
+      getDaytimeGaps(currentDate).forEach(g => {
+        const h = g.end - g.start;
+        itemsHtml += `
+          <div class="tl-gap" style="top:${g.start}px;height:${h}px" onclick="openGapQuickMenu(${g.start}, ${g.end})">
+            <span class="tl-gap-pill">空檔 ${fmtMins(h)} · 點此排入</span>
+          </div>
+        `;
+      });
+
+      // 2. 班次與獨立去回程通勤虛線塊（嚴禁顯示休息區間）
+      dayShifts.forEach(sh => {
+        const c = getShiftCalc(sh);
+        if (c.commuteOut > 0) {
+          const outStart = Math.max(0, sh.startMin - c.commuteOut);
+          itemsHtml += `
+            <div class="tl-commute" style="top:${outStart}px;height:${Math.max(22, sh.startMin - outStart)}px" onclick="openShiftModal('${sh.id}')">
+              <span><strong>${fmtClockShort(outStart)} 出門</strong> · 去程 ${c.commuteOut}分</span>
+              <span>→ ${fmtClockShort(sh.startMin)} 到崗</span>
+            </div>
+          `;
+        }
+        if (c.commuteIn > 0) {
+          itemsHtml += `
+            <div class="tl-commute" style="top:${sh.endMin}px;height:${Math.max(22, c.commuteIn)}px" onclick="openShiftModal('${sh.id}')">
+              <span>${fmtClockShort(sh.endMin)} 離崗 · 回程 ${c.commuteIn}分</span>
+              <span>→ <strong>${fmtClockShort(sh.endMin + c.commuteIn)} 到家</strong></span>
+            </div>
+          `;
+        }
+
+        const dur = c.onSiteMins;
+        const tier = dur <= 45 ? 'tier-short' : (dur <= 150 ? 'tier-mid' : 'tier-long');
+        const payStr = c.rate > 0 ? fmtMoney(c.pay, c.currency) : '未設時薪';
+        const range = `${fmtClockShort(sh.startMin)} – ${fmtClockShort(sh.endMin)}`;
+        const badges = `${sh.isTriple ? '<span class="badge-3x">三工 3×</span>' : ''} ${c.isShort ? '<span class="mini-tag">短班</span>' : ''}`;
+        const ver = sh.verified ? '<span class="badge-verified">✓ 已實錄</span>' : '<span class="tl-sub">預估</span>';
+
+        const inner = tier === 'tier-long' ? `
+          <div class="tl-shift-top">
+            <div class="tl-row-between">
+              <span class="tl-title">${range}</span>
+              <span class="tl-title">計薪 ${fmtMins(c.paidMins)}</span>
+            </div>
+            <div class="tl-row-between"><span class="tl-sub">在崗 ${badges}</span></div>
+          </div>
+          <div class="tl-row-between">${ver}<span class="tl-title">${payStr}</span></div>
+        ` : `
+          <div class="tl-row-between">
+            <span class="tl-title">${range} 在崗 ${badges}</span>
+            <span class="tl-title">計薪 ${fmtMins(c.paidMins)}</span>
+          </div>
+          <div class="tl-row-between">${ver}<span class="tl-sub">${payStr}</span></div>
+        `;
+
+        itemsHtml += `
+          <div class="tl-block shift-${c.type} ${c.isShort ? 'short' : ''} ${tier}"
+               style="top:${sh.startMin}px;height:${Math.max(26, dur)}px"
+               onclick="openShiftModal('${sh.id}')">${inner}</div>
+        `;
+      });
+
+      // 3. 練習／聽課／自由練習／接稿色塊
+      daySlots.forEach(sl => {
+        const dur = sl.durationMins;
+        const shownMins = sl.done && sl.actualMins ? sl.actualMins : dur;
+        const tier = dur <= 45 ? 'tier-short' : (dur <= 150 ? 'tier-mid' : 'tier-long');
+        const meta = getSlotMeta(sl, flow);
+        const range = `${fmtClockShort(sl.startMin)} – ${fmtClockShort(sl.startMin + dur)}`;
+
+        const inner = tier === 'tier-short' ? `
+          <button class="tl-check-btn ${sl.done ? 'checked' : ''}" onclick="event.stopPropagation(); onCheckBtnClick('${sl.id}')">✓</button>
+          <span class="tl-sub">${fmtClockShort(sl.startMin)}</span>
+          <span class="tl-title" style="flex:1">${escapeHtml(meta.title)}</span>
+          <span class="mini-tag">${meta.tag}</span>
+          <span class="tl-sub">${fmtMins(shownMins)}</span>
+        ` : `
+          <div class="tl-row-between">
+            <span class="tl-title" style="display:flex;align-items:center;gap:5px">${escapeHtml(meta.title)} <span class="mini-tag">${meta.tag}</span></span>
+            <button class="tl-check-btn ${sl.done ? 'checked' : ''}" onclick="event.stopPropagation(); onCheckBtnClick('${sl.id}')">✓</button>
+          </div>
+          <div class="tl-row-between">
+            <span class="tl-sub">${range}</span>
+            <span class="tl-sub">${fmtMins(shownMins)}</span>
+          </div>
+        `;
+
+        itemsHtml += `
+          <div class="tl-block ${meta.cls} ${sl.done ? 'done' : ''} ${tier}"
+               style="top:${sl.startMin}px;height:${Math.max(26, dur)}px"
+               onclick="openStudyModal('${sl.id}')">${inner}</div>
+        `;
+      });
+
+      canvas.innerHTML = `${hoursHtml}${nowHtml}<div class="tl-items-layer">${itemsHtml}</div>`;
+
+      if (shouldAutoScrollTimeline) {
+        shouldAutoScrollTimeline = false;
+        const scroller = document.getElementById('timeline-scroll');
+        let targetY = 480;
+        if (currentDate === todayStr) {
+          const now = new Date();
+          targetY = Math.max(0, now.getHours() * 60 + now.getMinutes() - 90);
+        } else {
+          const occ = getOccupiedIntervals(currentDate);
+          if (occ.length) targetY = Math.max(0, occ[0].start - 60);
+        }
+        scroller.scrollTop = targetY;
+      }
+    }
+
+    /* ==========================================================================
+       12. 週／月視圖與 B 更依星期自動蓋章
+       ========================================================================== */
+    function renderWmTopbar() {
+      const ym = currentDate.slice(0, 7);
+      const mm = getMonthMetrics(ym);
+      document.getElementById('compact-receipt').innerHTML = `
+        <span>排班 <strong>${fmtMins(mm.paidMins)}</strong> / ${state.settings.targetHours}h</span>
+        <span style="color:var(--border-strong)">|</span>
+        <span>預估 <strong>${formatCurrencySummary(mm.payByCur, mm.convertedPay)}</strong></span>
+        <span style="color:var(--border-strong)">|</span>
+        <span>練習 <strong>${fmtMins(mm.practiceMins + mm.freeMins)}</strong> · 聽課 ${fmtMins(mm.listenMins)}</span>
+      `;
+
+      document.getElementById('stamp-bar').innerHTML = `
+        <button class="stamp-btn stamp-A ${activeStamp === 'A' ? 'active' : ''}" onclick="toggleStamp('A')">A更</button>
+        <button class="stamp-btn stamp-C ${activeStamp === 'C' ? 'active' : ''}" onclick="toggleStamp('C')">C更</button>
+        <button class="stamp-btn stamp-B ${activeStamp === 'B' ? 'active' : ''}" onclick="toggleStamp('B')">B更（五六 14:30-24:00｜日至四 13:30-23:00）</button>
+        ${activeStamp ? `<button class="ghost" onclick="toggleStamp(null)">結束蓋章</button>` : ''}
+      `;
+      document.getElementById('btn-toggle-right').textContent = rightCollapsed ? '展開側欄' : '收合側欄';
+    }
+
+    function toggleStamp(key) {
+      activeStamp = (activeStamp === key || key === null) ? null : key;
+      renderWmTopbar();
+      if (activeStamp) showToast(`已開啟「${activeStamp}更」連續蓋章，點擊日期即可填入`);
+    }
+
+    function applyStampToDate(dateStr) {
+      if (!activeStamp) return false;
+      pushUndo();
+      const preset = getPresetForStamp(activeStamp, dateStr);
+      const isHoliday = Boolean(MACAU_HOLIDAYS[dateStr]);
+      state.shifts.push({
+        id: uid(),
+        date: dateStr,
+        startMin: preset.startMin,
+        endMin: preset.endMin,
+        restMins: preset.restMins,
+        commuteOut: state.settings.commuteOut,
+        commuteIn: state.settings.commuteIn,
+        isTriple: isHoliday,
+        multiplier: 1,
+        currency: state.settings.baseCurrency,
+        hourlyRate: null,
+        verified: false
+      });
+      saveState();
+      renderAll();
+      showToast(`${dateStr} 已蓋章 ${activeStamp}更（${fmtClockShort(preset.startMin)}–${fmtClockShort(preset.endMin)}）${isHoliday ? ' · 三工 3×' : ''}`);
+      return true;
+    }
+
+    function renderWeekView(flow) {
+      const d = parseDateStr(currentDate);
+      const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+      const mon = new Date(d);
+      mon.setDate(d.getDate() + diff);
+      const weekDates = Array.from({ length: 7 }, (_, i) => {
+        const x = new Date(mon);
+        x.setDate(mon.getDate() + i);
+        return formatDateStr(x);
+      });
+      const todayStr = getTodayStr();
+
+      let headHtml = '<div style="border-right:1px solid var(--border)"></div>';
+      weekDates.forEach(ds => {
+        const dd = parseDateStr(ds);
+        const m = getDayMetrics(ds);
+        const loadCls = m.totalLoadMins >= 840 ? 'red' : (m.totalLoadMins >= 660 ? 'amber' : '');
+        const restWarn = isRestShortOnDate(ds) ? '<span class="rest-warn">休不足8h</span>' : '';
+        headHtml += `
+          <div class="week-day-head ${ds === todayStr ? 'is-today' : ''}" onclick="onWeekDayClick('${ds}')">
+            <div style="font-size:12px;font-weight:600">${WEEKDAY_NAMES[dd.getDay()]} ${dd.getMonth() + 1}/${dd.getDate()}</div>
+            <div style="display:flex;gap:3px;align-items:center;min-height:16px">
+              ${loadCls ? `<span class="load-badge ${loadCls}">${fmtMins(m.totalLoadMins)}</span>` : `<span style="font-size:10px;color:var(--ink-faint)">${fmtMins(m.totalLoadMins)}</span>`}
+              ${restWarn}
+            </div>
+          </div>
+        `;
+      });
+
+      let timeCol = '';
+      for (let h = 0; h < 26; h++) {
+        const lbl = h < 24 ? `${String(h).padStart(2, '0')}:00` : `次${String(h - 24).padStart(2, '0')}`;
+        timeCol += `<div style="position:absolute;top:${h * 60 - 6}px;right:5px;font-size:10px;color:var(--ink-faint)">${lbl}</div>`;
+      }
+
+      let cols = '';
+      weekDates.forEach(ds => {
+        let blocks = '';
+        for (let h = 0; h < 26; h++) {
+          blocks += `<div style="position:absolute;top:${h * 60}px;left:0;right:0;border-top:1px solid rgba(44,41,38,0.06);pointer-events:none"></div>`;
+        }
+        state.shifts.filter(s => s.date === ds).forEach(sh => {
+          const c = getShiftCalc(sh);
+          const pfx = `shift-${c.type.toLowerCase()}${c.isShort ? '-short' : ''}`;
+          blocks += `
+            <div class="week-block"
+                 style="top:${sh.startMin}px;height:${Math.max(24, c.onSiteMins)}px;border-left-color:var(--${pfx}-bar);background:var(--${pfx}-bg)"
+                 onclick="event.stopPropagation(); openShiftModal('${sh.id}')">
+              <div style="font-weight:600">${fmtClockShort(sh.startMin)}-${fmtClockShort(sh.endMin)}</div>
+              <div style="color:var(--ink-muted)">${fmtMins(c.paidMins)} ${sh.isTriple ? '3×' : ''}</div>
+            </div>
+          `;
+        });
+        state.studySlots.filter(s => s.date === ds && s.startMin !== null).forEach(sl => {
+          const meta = getSlotMeta(sl, flow);
+          blocks += `
+            <div class="week-block"
+                 style="top:${sl.startMin}px;height:${Math.max(22, sl.durationMins)}px;border-left-color:var(--${meta.cls}-bar);background:var(--${meta.cls}-bg);opacity:${sl.done ? 0.65 : 1}"
+                 onclick="event.stopPropagation(); openStudyModal('${sl.id}')">
+              <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(meta.title)}</div>
+              <div style="color:var(--ink-muted)">${meta.tag} · ${fmtMins(sl.durationMins)}</div>
+            </div>
+          `;
+        });
+        cols += `<div class="week-day-col" onclick="onWeekDayClick('${ds}')">${blocks}</div>`;
+      });
+
+      document.getElementById('wm-content').innerHTML = `
+        <div class="week-wrapper">
+          <div class="week-header-row">${headHtml}</div>
+          <div class="week-scroll" id="week-scroll">
+            <div class="week-grid"><div class="week-time-col">${timeCol}</div>${cols}</div>
+          </div>
+        </div>
+      `;
+      const ws = document.getElementById('week-scroll');
+      if (ws) ws.scrollTop = 480;
+    }
+
+    function onWeekDayClick(ds) {
+      if (activeStamp) applyStampToDate(ds);
+      else jumpToDay(ds);
+    }
+
+    function renderMonthView(flow) {
+      const d = parseDateStr(currentDate);
+      const y = d.getFullYear(), m = d.getMonth();
+      const first = new Date(y, m, 1);
+      const offset = first.getDay() === 0 ? 6 : first.getDay() - 1;
+      const start = new Date(y, m, 1 - offset);
+      const todayStr = getTodayStr();
+
+      let cells = '';
+      for (let i = 0; i < 42; i++) {
+        const cur = new Date(start);
+        cur.setDate(start.getDate() + i);
+        const ds = formatDateStr(cur);
+        const inMonth = cur.getMonth() === m;
+        const dm = getDayMetrics(ds);
+        const holiday = MACAU_HOLIDAYS[ds];
+        const loadCls = dm.totalLoadMins >= 840 ? 'red' : (dm.totalLoadMins >= 660 ? 'amber' : '');
+        const restWarn = isRestShortOnDate(ds) ? '<span class="rest-warn">休不足8h</span>' : '';
+
+        let caps = '';
+        dm.shifts.forEach(sh => {
+          const c = getShiftCalc(sh);
+          const depart = fmtClockShort(sh.startMin - c.commuteOut);
+          caps += `
+            <div class="month-capsule shift-${c.type} ${c.isShort ? 'short' : ''}" onclick="event.stopPropagation(); openShiftModal('${sh.id}')">
+              <strong>${fmtClockShort(sh.startMin)}-${fmtClockShort(sh.endMin)}</strong> ${fmtMins(c.paidMins)}${sh.isTriple ? ' 3×' : ''}${sh.verified ? ' ✓' : ''}
+              <span style="color:var(--ink-faint);font-size:10px;margin-left:3px">${depart}出門</span>
+            </div>
+          `;
+        });
+        dm.slots.forEach(sl => {
+          const meta = getSlotMeta(sl, flow);
+          caps += `
+            <div class="month-capsule ${meta.cls}" style="opacity:${sl.done ? 0.65 : 1}" onclick="event.stopPropagation(); openStudyModal('${sl.id}')">
+              ${sl.done ? '✓ ' : ''}[${meta.tag}] ${escapeHtml(meta.title)} ${fmtMins(sl.done && sl.actualMins ? sl.actualMins : sl.durationMins)}
+            </div>
+          `;
+        });
+        state.commissions.filter(cm => cm.deadline === ds && !cm.archived).forEach(cm => {
+          caps += `<div class="month-capsule comm" onclick="event.stopPropagation(); openCommissionModal('${cm.id}')">⚑ 截稿 · ${escapeHtml(cm.title)}</div>`;
+        });
+
+        cells += `
+          <div class="month-cell ${inMonth ? '' : 'other-month'} ${ds === todayStr ? 'is-today' : ''}" onclick="onMonthCellClick('${ds}')">
+            <div class="month-cell-head">
+              <span class="month-day-num" onclick="event.stopPropagation(); jumpToDay('${ds}')">${cur.getDate()}${holiday ? ` <span style="color:var(--danger);font-size:10px">${holiday}</span>` : ''}</span>
+              <span style="display:flex;gap:2px;align-items:center">${restWarn}${loadCls ? `<span class="load-badge ${loadCls}">${fmtMins(dm.totalLoadMins)}</span>` : ''}</span>
+            </div>
+            ${caps}
+          </div>
+        `;
+      }
+
+      document.getElementById('wm-content').innerHTML = `
+        <div class="month-wrapper">
+          <div class="month-weekdays"><div>週一</div><div>週二</div><div>週三</div><div>週四</div><div>週五</div><div>週六</div><div>週日</div></div>
+          <div class="month-grid">${cells}</div>
+        </div>
+      `;
+    }
+
+    function onMonthCellClick(ds) {
+      if (activeStamp) applyStampToDate(ds);
+      else jumpToDay(ds);
+    }
+
+    /* ==========================================================================
+       13. 右欄渲染：課池 ｜ 排單 ｜ 帳本
+       ========================================================================== */
+    function renderRightPanel(flow) {
+      ['courses', 'commissions', 'ledger'].forEach(k => {
+        document.getElementById(`rtab-${k}`).classList.toggle('active', currentRightTab === k);
+      });
+      const body = document.getElementById('right-body');
+      if (currentRightTab === 'courses') renderCoursePool(body, flow);
+      else if (currentRightTab === 'commissions') renderCommissionPool(body);
+      else renderLedger(body);
+    }
+
+    function renderCoursePool(body, flow) {
+      const head = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span style="font-size:12px;color:var(--ink-muted)">共 ${flow.queue.length} 堂課</span>
+          <div style="display:flex;gap:5px;">
+            <button onclick="openCourseBatchModal()">批次編輯課表</button>
+            <button class="primary" onclick="openSingleCourseModal()">+ 單堂</button>
+          </div>
+        </div>
+      `;
+
+      if (!flow.queue.length) {
+        body.innerHTML = head + `
+          <div class="empty-state">
+            <div>課池目前為空白</div>
+            <div style="font-size:12px">支援三欄純文字一次貼入：<strong>課名 | 聽課時數 | 練習時數</strong></div>
+            <button class="primary" onclick="openCourseBatchModal()">批次匯入課程</button>
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = head + flow.queue.map(c => {
+        const done = c.manualCompleted || (c.listenDone >= c.listenTotal && c.practiceDone >= c.practiceTotal);
+        const pPct = c.practiceTotal > 0 ? Math.min(100, Math.round((c.practiceDone / c.practiceTotal) * 100)) : 100;
+        const lPct = c.listenTotal > 0 ? Math.min(100, Math.round((c.listenDone / c.listenTotal) * 100)) : 100;
+        return `
+          <div class="course-card ${done ? 'completed' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-size:13px">${done ? '✓ ' : ''}${escapeHtml(c.title)}</strong>
+              <button style="padding:2px 7px;font-size:11px" onclick="toggleCourseComplete('${c.id}')">${done ? '重開' : '達標結課'}</button>
+            </div>
+            <div style="font-size:11px">
+              <div style="display:flex;justify-content:space-between;color:var(--practice-bar);font-weight:600">
+                <span>練習（重點）</span><span>${fmtMins(c.practiceDone)} / ${fmtMins(c.practiceTotal)}</span>
+              </div>
+              <div class="prog-bar" style="margin:3px 0 5px"><div class="prog-fill" style="width:${pPct}%;background:var(--practice-bar)"></div></div>
+              <div style="display:flex;justify-content:space-between;color:var(--ink-muted)">
+                <span>聽課</span><span>${fmtMins(c.listenDone)} / ${fmtMins(c.listenTotal)}</span>
+              </div>
+              <div class="prog-bar" style="margin:3px 0 0"><div class="prog-fill" style="width:${lPct}%;background:var(--listen-bar)"></div></div>
+            </div>
+            ${!done ? `
+              <div style="display:flex;gap:5px;margin-top:2px;">
+                <button style="padding:2px 8px;font-size:11px" onclick="quickAddTrackSlot('practice', 60)">+ 練習 1h</button>
+                <button style="padding:2px 8px;font-size:11px" onclick="quickAddTrackSlot('listen', 90)">+ 聽課 1.5h</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCommissionPool(body) {
+      const ym = currentDate.slice(0, 7);
+      const filter = state.settings.commissionMonthFilter || 'all';
+      const showArch = state.settings.showArchivedCommissions;
+      const list = state.commissions.filter(c => {
+        if (!showArch && c.archived) return false;
+        if (filter === 'current' && c.payMonth !== ym) return false;
+        return true;
+      });
+
+      const controls = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div style="display:flex;gap:4px;">
+            <button style="padding:4px 8px;font-size:11px" class="${filter === 'all' ? 'primary' : ''}" onclick="setCommFilter('all')">全部</button>
+            <button style="padding:4px 8px;font-size:11px" class="${filter === 'current' ? 'primary' : ''}" onclick="setCommFilter('current')">本月入帳</button>
+            <button style="padding:4px 8px;font-size:11px" onclick="toggleShowArch()">${showArch ? '隱藏歸檔' : '顯示歸檔'}</button>
+          </div>
+          <button class="primary" onclick="openCommissionModal(null)">+ 新增排單</button>
+        </div>
+      `;
+
+      if (!list.length) {
+        body.innerHTML = controls + `<div class="empty-state"><div>目前沒有畫師排單</div><div style="font-size:12px">截稿日與工作時段分離，支援多幣種獨立對帳</div></div>`;
+        return;
+      }
+
+      body.innerHTML = controls + list.map(c => {
+        const rec = Number(c.deposit || 0) + (c.balancePaid ? Number(c.balance || 0) : 0);
+        const pen = Math.max(0, Number(c.total || 0) - rec);
+        return `
+          <div class="comm-card ${c.archived ? 'archived' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;">
+              <strong style="font-size:13px">${escapeHtml(c.title)}</strong>
+              <span style="font-size:12px;font-weight:600">${fmtMoney(c.total, c.currency)}</span>
+            </div>
+            <div style="font-size:11px;color:var(--ink-muted);display:flex;justify-content:space-between">
+              <span>${c.client ? escapeHtml(c.client) + ' · ' : ''}截稿 ${c.deadline || '未定'}</span>
+              <span>入帳 ${c.payMonth || '未定'}</span>
+            </div>
+            <div style="font-size:11px;color:var(--ink-faint)">已收 ${fmtMoney(rec, c.currency)} ／ 待收 ${fmtMoney(pen, c.currency)}${c.estHours ? ` · 預估 ${c.estHours}h` : ''}</div>
+            <div style="display:flex;gap:5px;margin-top:2px;">
+              <button style="padding:3px 8px;font-size:11px" onclick="scheduleCommissionSlot('${c.id}')">+ 排入今日時段</button>
+              <button style="padding:3px 8px;font-size:11px" onclick="openCommissionModal('${c.id}')">編輯</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLedger(body) {
+      const ym = currentDate.slice(0, 7);
+      const mm = getMonthMetrics(ym);
+      const targetMins = (state.settings.targetHours || 120) * 60;
+      const diff = mm.paidMins - targetMins;
+      const modeLabel = state.settings.currencyDisplayMode === 'converted' ? `折算 ${state.settings.baseCurrency}` : '原幣分列';
+
+      // 聽練比計算
+      const monthPractice = mm.practiceMins + mm.freeMins;
+      const monthStudyTotal = monthPractice + mm.listenMins;
+      const practiceRatio = monthStudyTotal > 0 ? Math.round((monthPractice / monthStudyTotal) * 100) : 0;
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${ym} 帳本總覽</strong>
+          <button onclick="toggleCurrencyMode()">${modeLabel} ⇄</button>
+        </div>
+
+        <div class="ledger-box">
+          <div style="font-size:12px;color:var(--ink-muted);font-weight:600">一、排班薪酬明細</div>
+          <div class="ledger-line"><span>普通計薪工時</span><span>${fmtMins(mm.normalPaidMins)}</span></div>
+          <div class="ledger-line"><span>法定三工（3×）工時</span><span>${fmtMins(mm.triplePaidMins)}</span></div>
+          <div class="ledger-line"><span>已實錄／總班數</span><span>${mm.verifiedCount} / ${mm.shiftCount} 筆</span></div>
+          <div class="ledger-line"><span>距 ${state.settings.targetHours}h 目標</span><span style="color:${diff >= 0 ? 'var(--practice-bar)' : 'var(--amber)'}">${diff >= 0 ? `已達標（+${fmtMins(diff)}）` : `尚差 ${fmtMins(-diff)}`}</span></div>
+          <div class="ledger-line ledger-total"><span>預估工資</span><span>${formatCurrencySummary(mm.payByCur, mm.convertedPay)}</span></div>
+        </div>
+
+        <div class="ledger-box">
+          <div style="font-size:12px;color:var(--practice-bar);font-weight:700">二、學習聽練比看板（以練為主）</div>
+          <div class="ledger-line"><span><strong>本月練習總時數</strong>（含自由練習）</span><strong>${fmtMins(monthPractice)}</strong></div>
+          <div class="ledger-line"><span>本月聽課總時數</span><span>${fmtMins(mm.listenMins)}</span></div>
+          <div class="ledger-line" style="font-size:11px;color:var(--ink-faint)"><span>其中自由練習</span><span>${fmtMins(mm.freeMins)}</span></div>
+          <div class="prog-bar" style="height:7px;margin:4px 0"><div class="prog-fill" style="width:${practiceRatio}%;background:var(--practice-bar)"></div></div>
+          <div style="font-size:11px;color:var(--ink-muted);display:flex;justify-content:space-between">
+            <span>練習佔比 ${practiceRatio}%</span>
+            <span>聽課佔比 ${monthStudyTotal > 0 ? 100 - practiceRatio : 0}%</span>
+          </div>
+        </div>
+
+        <div class="ledger-box">
+          <div style="font-size:12px;color:var(--ink-muted);font-weight:600">三、畫師接稿營收（依入帳月）</div>
+          <div class="ledger-line"><span>已收款項</span><span>${formatCurrencySummary(mm.commRecByCur, mm.commRecConv)}</span></div>
+          <div class="ledger-line"><span>待收尾款</span><span>${formatCurrencySummary(mm.commPenByCur, mm.commPenConv)}</span></div>
+          <div class="ledger-line" style="font-size:11px;color:var(--ink-faint)"><span>本月投入工時</span><span>${fmtMins(mm.commMins)}</span></div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       14. 打卡結算（實際練習時長、達標結課、部分完成、提前打卡自適應）
+       ========================================================================== */
+    function onCheckBtnClick(id) {
+      const sl = state.studySlots.find(s => s.id === id);
+      if (!sl) return;
+      if (sl.done) {
+        pushUndo();
+        sl.done = false;
+        sl.actualMins = null;
+        sl.marksCourseComplete = false;
+        saveState();
+        renderAll();
+        return;
+      }
+      if (sl.date > getTodayStr() && !sl.commissionId && sl.type !== 'free') {
+        openEarlyDoneModal(sl);
+        return;
+      }
+      if (sl.type === 'practice' && !sl.commissionId) {
+        openPracticeCheckinModal(sl);
+        return;
+      }
+      pushUndo();
+      sl.done = true;
+      saveState();
+      renderAll();
+    }
+
+    function openPracticeCheckinModal(sl) {
+      openModal(`
+        <div class="modal-header">
+          <span>練習打卡結算</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-field">
+            <label>本次實際練習時長（分鐘，允許超過原定 ${sl.durationMins} 分並如實記入負荷）</label>
+            <input type="number" id="chk-actual" value="${sl.durationMins}" min="15" step="15" />
+          </div>
+          <label class="toggle-row">
+            <span><strong>本堂練習達標結課</strong>（勾選後直接結清本單元，後續順流接下一課）</span>
+            <input type="checkbox" id="chk-complete" />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <span></span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="practice-btn" onclick="confirmPracticeCheckin('${sl.id}')">確認打卡</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function confirmPracticeCheckin(id) {
+      const sl = state.studySlots.find(s => s.id === id);
+      if (!sl) return;
+      const actual = Math.max(15, Number(document.getElementById('chk-actual').value) || sl.durationMins);
+      const marksComplete = document.getElementById('chk-complete').checked;
+      pushUndo();
+      sl.done = true;
+      sl.actualMins = actual;
+      sl.marksCourseComplete = marksComplete;
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(marksComplete ? '已打卡並結清本單元，後續自動銜接下一課' : `已打卡練習 ${fmtMins(actual)}`);
+    }
+
+    function openEarlyDoneModal(sl) {
+      openModal(`
+        <div class="modal-header">
+          <span>提前完成未來課程</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:13px;color:var(--ink-muted)">
+            你正在提前打卡 <strong>${sl.date}</strong> 的${sl.type === 'practice' ? '練習' : '聽課'}槽位（${fmtMins(sl.durationMins)}），系統會將真實紀錄移記至今日負荷：
+          </div>
+          <button class="practice-btn" onclick="applyEarlyDone('${sl.id}', 'next')">移記至今日，該槽位自動頂替下一課</button>
+          <button onclick="applyEarlyDone('${sl.id}', 'free')">移記至今日，該槽位改為自由練習</button>
+          <button onclick="applyEarlyDone('${sl.id}', 'clear')">移記至今日，並騰空該日此時段</button>
+        </div>
+      `);
+    }
+
+    function applyEarlyDone(id, mode) {
+      const sl = state.studySlots.find(s => s.id === id);
+      if (!sl) return;
+      pushUndo();
+      state.studySlots.push({
+        id: uid(),
+        date: getTodayStr(),
+        startMin: null,
+        durationMins: sl.durationMins,
+        type: sl.type,
+        done: true,
+        actualMins: sl.durationMins,
+        marksCourseComplete: false,
+        note: ''
+      });
+      if (mode === 'free') sl.type = 'free';
+      else if (mode === 'clear') state.studySlots = state.studySlots.filter(s => s.id !== id);
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('已移記至今日並自適應更新未來排程');
+    }
+
+    function settleOverdue(action) {
+      const todayStr = getTodayStr();
+      const sevenDaysAgo = addDays(todayStr, -7);
+      const overdue = state.studySlots.filter(s => !s.done && (s.type === 'practice' || s.type === 'listen') && !s.commissionId && s.date < todayStr && s.date >= sevenDaysAgo);
+      if (!overdue.length) return;
+      pushUndo();
+      if (action === 'done') {
+        overdue.forEach(s => { s.done = true; });
+        saveState();
+        renderAll();
+        showToast(`已補打卡 ${overdue.length} 筆`);
+        return;
+      }
+      const extraOcc = [];
+      overdue.forEach(s => {
+        s.date = todayStr;
+        const start = findSafeStartForSlot(todayStr, s.durationMins, extraOcc);
+        s.startMin = start;
+        if (start !== null) extraOcc.push({ start, end: start + s.durationMins });
+      });
+      saveState();
+      renderAll();
+      showToast('已順延至今日，後續課表自動順流重算');
+    }
+
+    /* ==========================================================================
+       15. 莫蘭迪 18 色自訂色卡與半透明工坊彈窗
+       ========================================================================== */
+    function openPaletteModal() {
+      const c = state.settings.colors;
+      const opPct = Math.round((state.settings.blockOpacity ?? 0.20) * 100);
+      const cardPct = Math.round((state.settings.cardOpacity ?? 0.72) * 100);
+      const curHex = c[activeColorCat] || DEFAULT_COLORS[activeColorCat];
+
+      openModal(`
+        <div class="modal-header">
+          <span>莫蘭迪色卡與半透明工坊</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-field">
+            <label>1. 選擇要調整的分類</label>
+            <div class="cat-grid">
+              ${COLOR_CATEGORIES.map(cat => `
+                <div class="cat-chip ${activeColorCat === cat.key ? 'active' : ''}" onclick="activeColorCat='${cat.key}'; openPaletteModal()">
+                  <span>${cat.label}</span>
+                  <span class="swatch-dot" style="background:${c[cat.key]}"></span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>2. 點擊 18 色精選莫蘭迪色卡即時套用（或使用右側自訂取色）</label>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <input type="color" value="${curHex}" onchange="updateCategoryColor(this.value)" style="width:44px;height:30px;padding:2px;cursor:pointer" />
+              <span style="font-size:12px;color:var(--ink-muted)">目前色碼：<strong>${curHex.toUpperCase()}</strong></span>
+            </div>
+            <div class="morandi-grid">
+              ${MORANDI_PALETTE.map(m => `
+                <div class="morandi-item" onclick="updateCategoryColor('${m.hex}')">
+                  <span class="swatch-dot" style="background:${m.hex}"></span>
+                  <span>${m.name}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="form-row-2" style="border-top:1px dashed var(--border-strong);padding-top:10px;">
+            <div class="form-field">
+              <label>色塊柔透底色透明度：<strong id="lbl-op">${opPct}%</strong></label>
+              <input type="range" min="10" max="38" value="${opPct}" oninput="updateOpacity('block', this.value)" />
+            </div>
+            <div class="form-field">
+              <label>卡片毛玻璃通透度：<strong id="lbl-card-op">${cardPct}%</strong></label>
+              <input type="range" min="50" max="92" value="${cardPct}" oninput="updateOpacity('card', this.value)" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button onclick="resetMorandiColors()">恢復預設莫蘭迪配色</button>
+          <button class="primary" onclick="closeModal()">完成</button>
+        </div>
+      `);
+    }
+
+    function updateCategoryColor(hex) {
+      state.settings.colors[activeColorCat] = hex;
+      saveState();
+      applyThemeColors();
+      renderAll();
+      openPaletteModal();
+    }
+
+    function updateOpacity(kind, val) {
+      if (kind === 'block') {
+        state.settings.blockOpacity = Number(val) / 100;
+        const lbl = document.getElementById('lbl-op');
+        if (lbl) lbl.textContent = `${val}%`;
+      } else {
+        state.settings.cardOpacity = Number(val) / 100;
+        const lbl = document.getElementById('lbl-card-op');
+        if (lbl) lbl.textContent = `${val}%`;
+      }
+      saveState();
+      applyThemeColors();
+    }
+
+    function resetMorandiColors() {
+      state.settings.colors = { ...DEFAULT_COLORS };
+      state.settings.blockOpacity = 0.20;
+      state.settings.cardOpacity = 0.72;
+      saveState();
+      applyThemeColors();
+      renderAll();
+      openPaletteModal();
+      showToast('已恢復預設莫蘭迪配色');
+    }
+
+    /* ==========================================================================
+       16. 各類業務彈窗（空檔快選、班次、學習槽、課表、排單、設定備份）
+       ========================================================================== */
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+    }
+
+    function openGapQuickMenu(startMin, endMin) {
+      const maxDur = endMin - startMin;
+      openModal(`
+        <div class="modal-header">
+          <span>空檔排入（${fmtClockShort(startMin)} – ${fmtClockShort(endMin)}）</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <button class="practice-btn" onclick="closeModal(); openStudyModal(null, 'practice', ${startMin}, ${Math.min(90, maxDur)})">+ 排入練習（重點）</button>
+          <button onclick="closeModal(); openStudyModal(null, 'listen', ${startMin}, ${Math.min(90, maxDur)})">+ 排入聽課</button>
+          <button onclick="closeModal(); openDualTrackModal(${startMin})">+ 聽＋練雙管齊下</button>
+          <button onclick="closeModal(); openShiftModal(null, ${startMin})">+ 排入兼職班次</button>
+          <button onclick="closeModal(); openStudyModal(null, 'free', ${startMin}, ${Math.min(60, maxDur)})">+ 排入自由練習</button>
+        </div>
+      `);
+    }
+
+    function openShiftModal(id, presetStart = null) {
+      const ex = id ? state.shifts.find(s => s.id === id) : null;
+      const date = ex ? ex.date : currentDate;
+      const bPreset = getPresetForStamp('B', date);
+      const startMin = ex ? ex.startMin : (presetStart ?? bPreset.startMin);
+      const endMin = ex ? ex.endMin : (presetStart !== null ? presetStart + 540 : bPreset.endMin);
+      const restMins = ex ? ex.restMins : suggestRestMins(endMin - startMin);
+      const cout = ex ? ex.commuteOut : state.settings.commuteOut;
+      const cin = ex ? ex.commuteIn : state.settings.commuteIn;
+      const isTriple = ex ? ex.isTriple : Boolean(MACAU_HOLIDAYS[date]);
+      const currency = ex ? ex.currency : state.settings.baseCurrency;
+      const rate = ex && ex.hourlyRate !== null ? ex.hourlyRate : '';
+      const verified = ex ? ex.verified : false;
+
+      openModal(`
+        <div class="modal-header">
+          <span>${ex ? '編輯班次與分鐘實錄' : '新增兼職班次'}</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-field">
+            <label>日期</label>
+            <input type="date" id="sh-date" value="${date}" />
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button type="button" style="font-size:11px;padding:3px 8px" onclick="applyQuickShiftTime('09:00','18:00')">A 09:00-18:00</button>
+            <button type="button" style="font-size:11px;padding:3px 8px" onclick="applyQuickShiftTime('12:00','21:00')">C 12:00-21:00</button>
+            <button type="button" style="font-size:11px;padding:3px 8px" onclick="applyQuickShiftTime('15:00','21:00')">C 15:00-21:00</button>
+            <button type="button" style="font-size:11px;padding:3px 8px" onclick="applyQuickShiftTime('13:30','23:00')">B 13:30-23:00</button>
+            <button type="button" style="font-size:11px;padding:3px 8px" onclick="applyQuickShiftTime('14:30','00:00')">B 14:30-24:00</button>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field">
+              <label>上班時間</label>
+              <input type="time" id="sh-start" value="${fmtTimeInput(startMin)}" onchange="autoUpdateShiftRest()" />
+              <div class="nudge-row">
+                <button type="button" onclick="nudgeTime('sh-start', -60)">-1h</button>
+                <button type="button" onclick="nudgeTime('sh-start', -30)">-30m</button>
+                <button type="button" onclick="nudgeTime('sh-start', 30)">+30m</button>
+                <button type="button" onclick="nudgeTime('sh-start', 60)">+1h</button>
+              </div>
+            </div>
+            <div class="form-field">
+              <label>下班時間（00:00 即 24:00 跨夜）</label>
+              <input type="time" id="sh-end" value="${fmtTimeInput(endMin)}" onchange="autoUpdateShiftRest()" />
+              <div class="nudge-row">
+                <button type="button" onclick="nudgeTime('sh-end', -60)">-1h</button>
+                <button type="button" onclick="nudgeTime('sh-end', -30)">-30m</button>
+                <button type="button" onclick="nudgeTime('sh-end', 30)">+30m</button>
+                <button type="button" onclick="nudgeTime('sh-end', 60)">+1h</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-field">
+            <label>無薪休息（分鐘，僅供底層扣薪）</label>
+            <div style="display:flex;gap:6px;">
+              <input type="number" id="sh-rest" value="${restMins}" min="0" step="5" style="width:90px" />
+              <button type="button" onclick="document.getElementById('sh-rest').value=0">0分</button>
+              <button type="button" onclick="document.getElementById('sh-rest').value=30">30分</button>
+              <button type="button" onclick="document.getElementById('sh-rest').value=60">60分</button>
+              <button type="button" onclick="document.getElementById('sh-rest').value=90">90分</button>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field"><label>去程通勤（分）</label><input type="number" id="sh-cout" value="${cout}" min="0" /></div>
+            <div class="form-field"><label>回程通勤（分）</label><input type="number" id="sh-cin" value="${cin}" min="0" /></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field">
+              <label>計薪幣種</label>
+              <select id="sh-cur">${CURRENCIES.map(c => `<option value="${c}" ${c === currency ? 'selected' : ''}>${c}</option>`).join('')}</select>
+            </div>
+            <div class="form-field">
+              <label>單筆時薪覆寫（留空用預設）</label>
+              <input type="number" id="sh-rate" value="${rate}" placeholder="預設 ${state.settings.hourlyRate || 0}" step="0.5" />
+            </div>
+          </div>
+          <label class="toggle-row"><span>法定三工（3× 計薪）</span><input type="checkbox" id="sh-triple" ${isTriple ? 'checked' : ''} /></label>
+          <label class="toggle-row"><span>確認已實錄（下班核實實際分鐘）</span><input type="checkbox" id="sh-verified" ${verified ? 'checked' : ''} /></label>
+        </div>
+        <div class="modal-footer">
+          ${ex ? `<button class="danger" onclick="deleteShift('${ex.id}')">刪除班次</button>` : '<span></span>'}
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="primary" onclick="saveShift('${ex ? ex.id : ''}')">儲存</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function applyQuickShiftTime(s, e) {
+      document.getElementById('sh-start').value = s;
+      document.getElementById('sh-end').value = e;
+      autoUpdateShiftRest();
+    }
+
+    function nudgeTime(id, delta) {
+      const el = document.getElementById(id);
+      el.value = fmtTimeInput(parseClockInput(el.value) + delta);
+      autoUpdateShiftRest();
+    }
+
+    function autoUpdateShiftRest() {
+      const s = parseClockInput(document.getElementById('sh-start').value);
+      const e = parseClockInput(document.getElementById('sh-end').value, s);
+      document.getElementById('sh-rest').value = suggestRestMins(e - s);
+    }
+
+    function saveShift(id) {
+      const date = document.getElementById('sh-date').value || currentDate;
+      const startMin = parseClockInput(document.getElementById('sh-start').value);
+      const endMin = parseClockInput(document.getElementById('sh-end').value, startMin);
+      const restMins = Math.max(0, Number(document.getElementById('sh-rest').value) || 0);
+      const commuteOut = Math.max(0, Number(document.getElementById('sh-cout').value) || 0);
+      const commuteIn = Math.max(0, Number(document.getElementById('sh-cin').value) || 0);
+      const currency = document.getElementById('sh-cur').value;
+      const rateRaw = document.getElementById('sh-rate').value.trim();
+      const hourlyRate = rateRaw === '' ? null : Number(rateRaw);
+      const isTriple = document.getElementById('sh-triple').checked;
+      const verified = document.getElementById('sh-verified').checked;
+
+      pushUndo();
+      if (id) {
+        const idx = state.shifts.findIndex(s => s.id === id);
+        if (idx >= 0) state.shifts[idx] = { ...state.shifts[idx], date, startMin, endMin, restMins, commuteOut, commuteIn, currency, hourlyRate, isTriple, verified };
+      } else {
+        state.shifts.push({ id: uid(), date, startMin, endMin, restMins, commuteOut, commuteIn, currency, hourlyRate, isTriple, multiplier: 1, verified });
+      }
+      saveState();
+      closeModal();
+      renderAll();
+    }
+
+    function deleteShift(id) {
+      pushUndo();
+      state.shifts = state.shifts.filter(s => s.id !== id);
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('已刪除班次');
+    }
+
+    function openStudyModal(id, defaultType = 'practice', presetStart = null, presetDur = 90) {
+      const ex = id ? state.studySlots.find(s => s.id === id) : null;
+      const date = ex ? ex.date : currentDate;
+      const hasTime = ex ? ex.startMin !== null : (presetStart !== null);
+      const startVal = ex && ex.startMin !== null ? fmtTimeInput(ex.startMin) : (presetStart !== null ? fmtTimeInput(presetStart) : '10:30');
+      const dur = ex ? ex.durationMins : presetDur;
+      const type = ex ? ex.type : defaultType;
+      const note = ex ? (ex.note || '') : '';
+      const isComm = ex && ex.commissionId;
+
+      openModal(`
+        <div class="modal-header">
+          <span>${ex ? (isComm ? '編輯接稿工作時段' : '編輯學習時段') : '新增學習時段'}</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <div class="form-field"><label>日期</label><input type="date" id="st-date" value="${date}" /></div>
+            <div class="form-field"><label>預定時長（分鐘）</label><input type="number" id="st-dur" value="${dur}" min="15" step="15" /></div>
+          </div>
+          ${!isComm ? `
+            <div class="form-field">
+              <label>類型</label>
+              <select id="st-type">
+                <option value="practice" ${type === 'practice' ? 'selected' : ''}>練習（重點 · 消耗本堂練習）</option>
+                <option value="listen" ${type === 'listen' ? 'selected' : ''}>聽課（輸入 · 消耗本堂聽課）</option>
+                <option value="free" ${type === 'free' ? 'selected' : ''}>自由練習（不消耗正課課時）</option>
+              </select>
+            </div>
+          ` : ''}
+          <label class="toggle-row">
+            <span>指定開始時間（關閉則置入「未定時段托盤」）</span>
+            <input type="checkbox" id="st-hastime" ${hasTime ? 'checked' : ''} onchange="document.getElementById('st-start-wrap').style.display=this.checked?'flex':'none'" />
+          </label>
+          <div class="form-field" id="st-start-wrap" style="display:${hasTime ? 'flex' : 'none'}">
+            <label>開始時間</label>
+            <input type="time" id="st-start" value="${startVal}" />
+          </div>
+          ${!isComm ? `
+            <div class="form-field"><label>備註（選填）</label><input type="text" id="st-note" value="${escapeHtml(note)}" placeholder="例如：速寫動態暖身" /></div>
+          ` : ''}
+          ${ex && !ex.done && !isComm && type !== 'free' ? `
+            <div style="border-top:1px dashed var(--border-strong);padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:12px;color:var(--ink-muted)">快捷調度與部分結算</div>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="st-partial" placeholder="實際完成分鐘" min="15" max="${dur - 1}" step="15" style="flex:1" />
+                <button onclick="partialCompleteSlot('${ex.id}')">部分完成（餘數延後）</button>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button style="flex:1" onclick="postponeSingleSlot('${ex.id}')">順延至明日</button>
+                <button style="flex:1" onclick="convertSlotToFree('${ex.id}')">改為自由練習</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+        <div class="modal-footer">
+          ${ex ? `<button class="danger" onclick="deleteStudySlot('${ex.id}')">刪除</button>` : '<span></span>'}
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="primary" onclick="saveStudySlot('${ex ? ex.id : ''}')">儲存</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveStudySlot(id) {
+      const date = document.getElementById('st-date').value || currentDate;
+      const durationMins = Math.max(15, Number(document.getElementById('st-dur').value) || 60);
+      const hasTime = document.getElementById('st-hastime').checked;
+      const startMin = hasTime ? parseClockInput(document.getElementById('st-start').value) : null;
+      const typeEl = document.getElementById('st-type');
+      const noteEl = document.getElementById('st-note');
+
+      pushUndo();
+      if (id) {
+        const idx = state.studySlots.findIndex(s => s.id === id);
+        if (idx >= 0) {
+          state.studySlots[idx] = {
+            ...state.studySlots[idx],
+            date, durationMins, startMin,
+            type: typeEl ? typeEl.value : state.studySlots[idx].type,
+            note: noteEl ? noteEl.value.trim() : state.studySlots[idx].note
+          };
+        }
+      } else {
+        state.studySlots.push({
+          id: uid(), date, durationMins, startMin,
+          type: typeEl ? typeEl.value : 'practice',
+          done: false, actualMins: null, marksCourseComplete: false,
+          note: noteEl ? noteEl.value.trim() : ''
+        });
+      }
+      saveState();
+      closeModal();
+      renderAll();
+    }
+
+    function partialCompleteSlot(id) {
+      const actual = Number(document.getElementById('st-partial').value);
+      const sl = state.studySlots.find(s => s.id === id);
+      if (!sl || !actual || actual <= 0 || actual >= sl.durationMins) { showToast('請輸入小於原定時長的有效分鐘數'); return; }
+      pushUndo();
+      sl.durationMins = actual;
+      sl.actualMins = actual;
+      sl.done = true;
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`已封存 ${fmtMins(actual)}，未完餘數鎖定順延`);
+    }
+
+    function postponeSingleSlot(id) {
+      const sl = state.studySlots.find(s => s.id === id);
+      if (!sl) return;
+      pushUndo();
+      const tmr = addDays(sl.date, 1);
+      sl.date = tmr;
+      sl.startMin = findSafeStartForSlot(tmr, sl.durationMins);
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('已順延至明日');
+    }
+
+    function convertSlotToFree(id) {
+      const sl = state.studySlots.find(s => s.id === id);
+      if (!sl) return;
+      pushUndo();
+      sl.type = 'free';
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('已改為自由練習');
+    }
+
+    function deleteStudySlot(id) {
+      pushUndo();
+      state.studySlots = state.studySlots.filter(s => s.id !== id);
+      saveState();
+      closeModal();
+      renderAll();
+    }
+
+    function openCourseBatchModal() {
+      const text = state.courses.map(c => `${c.title} | ${+(c.listenMins / 60).toFixed(2)} | ${+(c.practiceMins / 60).toFixed(2)}`).join('\n');
+      openModal(`
+        <div class="modal-header">
+          <span>批次編輯課表（聽課＋練習雙軌）</span>
+          <button class="ghost" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:12px;color:var(--ink-muted)">
+            每行一堂課，支援三欄 <strong>課名 | 聽課小時 | 練習小時</strong>（例：<code>課1 基礎色塊抓型 | 3 | 2.5</code>），亦相容兩欄 <strong>課名 | 總小時</strong>（自動拆為聽練各半）。
+          </div>
+          <textarea id="course-batch-text" rows="12" placeholder="課1 基礎色塊抓型 | 3 | 2.5&#10;課2 人體比例 | 3 | 3.5">${escapeHtml(text)}</textarea>
+        </div>
+        <div class="modal-footer">
+          <span></span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="primary" onclick="saveCourseBatch()">儲存課表</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveCourseBatch() {
+      const lines = document.getElementById('course-batch-text').value.split('\n').map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        const parts = line.split(/[|｜]/).map(p => p.trim());
+        const title = parts[0];
+        if (!title) continue;
+        let lHrs = 0, pHrs = 0;
+        if (parts.length >= 3) {
+          lHrs = Math.max(0, parseFloat(parts[1]) || 0);
+          pHrs = Math.max(0, parseFloat(parts[2]) || 0);
+        } else {
+          const tot = Math.max(0.5, parseFloat(parts[1]) || 1);
+          lHrs = +(tot * 0.45).toFixed(2);
+          pHrs = +(tot - lHrs).toFixed(2);
+        }
+        parsed.push({ id: uid(), title, listenMins: Math.round(lHrs * 60), practiceMins: Math.round(pHrs * 60), manualCompleted: false });
+      }
+      pushUndo();
+      state.courses = parsed;
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`已更新 ${parsed.length} 堂課程`);
+    }
+
+    function openSingleCourseModal() {
+      openModal(`
+        <div class="modal-header"><span>新增單堂課程</span><button class="ghost" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-field"><label>課程名稱</label><input type="text" id="sc-title" placeholder="例如：課1 基礎色塊抓型" /></div>
+          <div class="form-row-2">
+            <div class="form-field"><label>聽課基準（小時）</label><input type="number" id="sc-listen" value="3" min="0" step="0.5" /></div>
+            <div class="form-field"><label>練習基準（小時 · 重點）</label><input type="number" id="sc-practice" value="2.5" min="0" step="0.5" /></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span></span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="primary" onclick="saveSingleCourse()">新增</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveSingleCourse() {
+      const title = document.getElementById('sc-title').value.trim();
+      if (!title) { showToast('請輸入課程名稱'); return; }
+      const l = Math.max(0, parseFloat(document.getElementById('sc-listen').value) || 0);
+      const p = Math.max(0, parseFloat(document.getElementById('sc-practice').value) || 0);
+      pushUndo();
+      state.courses.push({ id: uid(), title, listenMins: Math.round(l * 60), practiceMins: Math.round(p * 60), manualCompleted: false });
+      saveState();
+      closeModal();
+      renderAll();
+    }
+
+    function toggleCourseComplete(id) {
+      const c = state.courses.find(x => x.id === id);
+      if (!c) return;
+      pushUndo();
+      c.manualCompleted = !c.manualCompleted;
+      saveState();
+      renderAll();
+    }
+
+    function openCommissionModal(id) {
+      const c = id ? state.commissions.find(x => x.id === id) : null;
+      const ym = currentDate.slice(0, 7);
+      openModal(`
+        <div class="modal-header"><span>${c ? '編輯畫師排單' : '新增畫師排單'}</span><button class="ghost" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-row-2">
+            <div class="form-field"><label>稿件名稱</label><input type="text" id="cm-title" value="${escapeHtml(c ? c.title : '')}" /></div>
+            <div class="form-field"><label>委託客戶</label><input type="text" id="cm-client" value="${escapeHtml(c ? c.client : '')}" /></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field"><label>截稿日期</label><input type="date" id="cm-deadline" value="${c ? (c.deadline || '') : ''}" /></div>
+            <div class="form-field"><label>入帳月份（YYYY-MM）</label><input type="text" id="cm-paymonth" value="${c ? (c.payMonth || ym) : ym}" /></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field">
+              <label>結算幣種</label>
+              <select id="cm-cur">${CURRENCIES.map(cur => `<option value="${cur}" ${(c ? c.currency : state.settings.baseCurrency) === cur ? 'selected' : ''}>${cur}</option>`).join('')}</select>
+            </div>
+            <div class="form-field"><label>預估工時（小時）</label><input type="number" id="cm-est" value="${c ? (c.estHours || '') : ''}" step="0.5" /></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field"><label>稿費總價</label><input type="number" id="cm-total" value="${c ? c.total : ''}" min="0" /></div>
+            <div class="form-field"><label>已收定金</label><input type="number" id="cm-deposit" value="${c ? c.deposit : 0}" min="0" /></div>
+          </div>
+          <label class="toggle-row"><span>尾款已結清</span><input type="checkbox" id="cm-balpaid" ${c && c.balancePaid ? 'checked' : ''} /></label>
+          <label class="toggle-row"><span>完稿歸檔</span><input type="checkbox" id="cm-arch" ${c && c.archived ? 'checked' : ''} /></label>
+        </div>
+        <div class="modal-footer">
+          ${c ? `<button class="danger" onclick="deleteCommission('${c.id}')">刪除</button>` : '<span></span>'}
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="primary" onclick="saveCommission('${c ? c.id : ''}')">儲存</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveCommission(id) {
+      const title = document.getElementById('cm-title').value.trim();
+      if (!title) { showToast('請填寫稿件名稱'); return; }
+      const total = Number(document.getElementById('cm-total').value) || 0;
+      const deposit = Number(document.getElementById('cm-deposit').value) || 0;
+      const obj = {
+        id: id || uid(),
+        title,
+        client: document.getElementById('cm-client').value.trim(),
+        deadline: document.getElementById('cm-deadline').value,
+        payMonth: document.getElementById('cm-paymonth').value.trim(),
+        currency: document.getElementById('cm-cur').value,
+        estHours: parseFloat(document.getElementById('cm-est').value) || 0,
+        total, deposit,
+        balance: Math.max(0, total - deposit),
+        balancePaid: document.getElementById('cm-balpaid').checked,
+        archived: document.getElementById('cm-arch').checked
+      };
+      pushUndo();
+      if (id) {
+        const idx = state.commissions.findIndex(x => x.id === id);
+        if (idx >= 0) state.commissions[idx] = obj;
+      } else {
+        state.commissions.push(obj);
+      }
+      saveState();
+      closeModal();
+      renderAll();
+    }
+
+    function deleteCommission(id) {
+      pushUndo();
+      state.commissions = state.commissions.filter(x => x.id !== id);
+      state.studySlots = state.studySlots.filter(s => s.commissionId !== id);
+      saveState();
+      closeModal();
+      renderAll();
+    }
+
+    function scheduleCommissionSlot(commId) {
+      pushUndo();
+      const startMin = findSafeStartForSlot(currentDate, 120);
+      state.studySlots.push({
+        id: uid(), date: currentDate, startMin, durationMins: 120,
+        type: 'free', done: false, actualMins: null, marksCourseComplete: false,
+        commissionId: commId, note: ''
+      });
+      saveState();
+      renderAll();
+      showToast('已排入 2h 接稿工作時段');
+    }
+
+    function openSettingsModal() {
+      const s = state.settings;
+      openModal(`
+        <div class="modal-header"><span>設定、字體與離線備份</span><button class="ghost" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--theme-bg);border-radius:var(--radius-sm)">
+            <span style="font-size:13px">自訂 18 色莫蘭迪色卡與半透明度</span>
+            <button onclick="openPaletteModal()">開啟色卡工坊</button>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field"><label>月度排班目標（小時）</label><input type="number" id="set-target" value="${s.targetHours}" min="1" /></div>
+            <div class="form-field">
+              <label>主顯示幣種</label>
+              <select id="set-cur">${CURRENCIES.map(c => `<option value="${c}" ${c === s.baseCurrency ? 'selected' : ''}>${c}</option>`).join('')}</select>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-field"><label>預設基礎時薪</label><input type="number" id="set-rate" value="${s.hourlyRate || ''}" placeholder="0" step="0.5" /></div>
+            <div class="form-field">
+              <label>預設去程／回程通勤（分）</label>
+              <div style="display:flex;gap:6px">
+                <input type="number" id="set-cout" value="${s.commuteOut}" />
+                <input type="number" id="set-cin" value="${s.commuteIn}" />
+              </div>
+            </div>
+          </div>
+          <div class="form-field">
+            <label>多幣種自訂匯率（1 單位折算 MOP）</label>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+              ${['HKD', 'CNY', 'TWD', 'USD'].map(c => `<div><div style="font-size:11px;color:var(--ink-faint)">${c}</div><input type="number" id="set-r-${c}" value="${s.rates[c]}" step="0.01" /></div>`).join('')}
+            </div>
+          </div>
+          <div class="form-field" style="border-top:1px dashed var(--border-strong);padding-top:10px;">
+            <label>離線本機匯文明朝體（.ttf / .otf / .woff2，永久存於瀏覽器）</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="file" accept=".ttf,.otf,.woff2" onchange="handleFontUpload(this)" style="font-size:12px;padding:4px" />
+              <button type="button" onclick="clearSavedFont()" style="flex-shrink:0">還原預設</button>
+            </div>
+          </div>
+          <div class="form-field" style="border-top:1px dashed var(--border-strong);padding-top:10px;">
+            <label>離線資料備份與還原</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" onclick="exportJson()">匯出 JSON 備份</button>
+              <button type="button" onclick="document.getElementById('import-json-input').click()">匯入 JSON 還原</button>
+              <input type="file" id="import-json-input" accept=".json" style="display:none" onchange="importJson(this)" />
+              <button type="button" class="danger" onclick="confirmResetAll()">清空全部資料</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span></span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="primary" onclick="saveSettings()">儲存設定</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveSettings() {
+      pushUndo();
+      state.settings.targetHours = Math.max(1, Number(document.getElementById('set-target').value) || 120);
+      state.settings.baseCurrency = document.getElementById('set-cur').value;
+      state.settings.hourlyRate = Math.max(0, Number(document.getElementById('set-rate').value) || 0);
+      state.settings.commuteOut = Math.max(0, Number(document.getElementById('set-cout').value) || 0);
+      state.settings.commuteIn = Math.max(0, Number(document.getElementById('set-cin').value) || 0);
+      ['HKD', 'CNY', 'TWD', 'USD'].forEach(c => {
+        const v = parseFloat(document.getElementById(`set-r-${c}`).value);
+        if (!isNaN(v) && v > 0) state.settings.rates[c] = v;
+      });
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('設定已儲存');
+    }
+
+    function confirmResetAll() {
+      openModal(`
+        <div class="modal-header"><span>確認清空全部資料</span><button class="ghost" onclick="closeModal()">✕</button></div>
+        <div class="modal-body">此操作會將排班、課池與畫師排單重設回完全空白狀態（建議先匯出 JSON 備份）。</div>
+        <div class="modal-footer">
+          <span></span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="closeModal()">取消</button>
+            <button class="danger" onclick="executeResetAll()">確認清空</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeResetAll() {
+      pushUndo();
+      state = createDefaultState();
+      saveState();
+      applyThemeColors();
+      closeModal();
+      renderAll();
+      showToast('已重設為空白狀態');
+    }
+
+    /* ==========================================================================
+       17. IndexedDB 本機字體載入與 JSON 匯出匯入
+       ========================================================================== */
+    function openFontDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(FONT_DB_NAME, 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore(FONT_STORE);
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e);
+      });
+    }
+
+    async function applyFontBuffer(buf) {
+      const face = new FontFace('HuiwenLocal', buf);
+      await face.load();
+      document.fonts.add(face);
+    }
+
+    async function loadSavedFont() {
+      try {
+        const db = await openFontDB();
+        const req = db.transaction(FONT_STORE, 'readonly').objectStore(FONT_STORE).get('huiwen');
+        req.onsuccess = async () => { if (req.result) await applyFontBuffer(req.result); };
+      } catch (e) {}
+    }
+
+    async function handleFontUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        await applyFontBuffer(buf);
+        const db = await openFontDB();
+        db.transaction(FONT_STORE, 'readwrite').objectStore(FONT_STORE).put(buf, 'huiwen');
+        showToast('已永久載入本機匯文明朝體');
+      } catch (e) {
+        showToast('字體檔載入失敗，請確認格式為 .ttf / .otf / .woff2');
+      }
+    }
+
+    async function clearSavedFont() {
+      try {
+        const db = await openFontDB();
+        db.transaction(FONT_STORE, 'readwrite').objectStore(FONT_STORE).delete('huiwen');
+        showToast('已清除自訂字體，重新整理後還原為系統宋體');
+      } catch (e) {}
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `時序備份_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 JSON 備份檔');
+    }
+
+    function importJson(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          pushUndo();
+          const def = createDefaultState();
+          state = {
+            ...def, ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}), colors: { ...def.settings.colors, ...((parsed.settings && parsed.settings.colors) || {}) } }
+          };
+          saveState();
+          applyThemeColors();
+          closeModal();
+          renderAll();
+          showToast('已成功還原備份資料');
+        } catch (e) {
+          showToast('JSON 格式不正確，還原失敗');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ==========================================================================
+       18. 導航與初始化
+       ========================================================================== */
+    function setView(v) {
+      currentView = v;
+      activeStamp = null;
+      if (v === 'today') shouldAutoScrollTimeline = true;
+      renderAll();
+    }
+
+    function setRightTab(t) { currentRightTab = t; renderAll(); }
+
+    function setMobilePane(p) {
+      document.getElementById('workspace').dataset.mobilePane = p;
+      ['left', 'mid', 'right'].forEach(k => document.getElementById(`mob-tab-${k}`).classList.toggle('active', k === p));
+    }
+
+    function toggleRightPanel() { rightCollapsed = !rightCollapsed; renderAll(); }
+
+    function toggleCurrencyMode() {
+      state.settings.currencyDisplayMode = state.settings.currencyDisplayMode === 'converted' ? 'separate' : 'converted';
+      saveState();
+      renderAll();
+    }
+
+    function setCommFilter(f) { state.settings.commissionMonthFilter = f; saveState(); renderAll(); }
+    function toggleShowArch() { state.settings.showArchivedCommissions = !state.settings.showArchivedCommissions; saveState(); renderAll(); }
+
+    function shiftDate(dir) {
+      if (currentView === 'today') {
+        currentDate = addDays(currentDate, dir);
+        shouldAutoScrollTimeline = true;
+      } else if (currentView === 'week') {
+        currentDate = addDays(currentDate, dir * 7);
+      } else {
+        const d = parseDateStr(currentDate);
+        d.setMonth(d.getMonth() + dir);
+        currentDate = formatDateStr(d);
+      }
+      renderAll();
+    }
+
+    function goToday() { currentDate = getTodayStr(); shouldAutoScrollTimeline = true; renderAll(); }
+    function jumpToDay(ds) { currentDate = ds; currentView = 'today'; activeStamp = null; shouldAutoScrollTimeline = true; renderAll(); }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-box');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    window.addEventListener('resize', () => {
+      document.getElementById('mobile-subtabs').style.display = (currentView === 'today' && window.innerWidth <= 960) ? 'flex' : 'none';
+    });
+
+    window.onload = function () {
+      applyThemeColors();
+      loadSavedFont();
+      renderAll();
+      setInterval(() => {
+        if (currentView === 'today' && currentDate === getTodayStr()) {
+          const flow = computeCourseFlow();
+          renderLeftDashboard(flow);
+          renderTimeline(flow);
+        }
+      }, 30000);
+    };
+  </script>
+</body>
+</html>
