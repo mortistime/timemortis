@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="時序" />
   <meta name="theme-color" content="#F7F4EE" />
-  <title>時序 v4.3 · 兼職排班與學習工作台</title>
+  <title>時序 v4.4 · 兼職排班與學習工作台</title>
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23F7F4EE'/%3E%3Crect x='14' y='14' width='152' height='152' rx='24' fill='none' stroke='%232B3E63' stroke-width='3'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='serif' font-size='64' font-weight='700' fill='%2324201C'%3E時序%3C/text%3E%3C/svg%3E" />
   <style>
     /* ==========================================================================
@@ -432,6 +432,31 @@
     .lesson-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .empty-pool-box { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 48px 24px; text-align: center; background: var(--paper-card); }
 
+    /* v4.4 兩層課池：課程資料夾網格與卡片 */
+    .folder-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px; margin-top: 20px;
+    }
+    .folder-card {
+      background: var(--paper-card); border: 1px solid var(--line-strong); border-radius: 10px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
+      cursor: pointer; transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+      position: relative;
+    }
+    .folder-card:hover {
+      border-color: var(--anchor); transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(36, 32, 28, 0.06);
+    }
+    .folder-hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .folder-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .folder-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .folder-name { font-size: 16.5px; font-weight: 700; color: var(--ink); line-height: 1.3; word-break: break-word; }
+    .folder-note { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; margin-top: 2px; }
+    .folder-prog-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+    .folder-prog-bar { width: 100%; height: 6px; border-radius: 99px; background: var(--paper-tint); overflow: hidden; }
+    .folder-prog-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+    .folder-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
     /* ==========================================================================
        6. 房間四：月報與板塊管理
        ========================================================================== */
@@ -619,7 +644,7 @@
     /* ==========================================================================
        1. 常數、莫蘭迪色卡與純淨零預設狀態
        ========================================================================== */
-    const APP_VERSION = '時序 v4.3';
+    const APP_VERSION = '時序 v4.4';
     const LOADED_AT = new Date().toLocaleString('zh-Hant', { hour12: false });
     const STORAGE_KEY = 'shixu_v4_state';
     const FONT_DB_NAME = '時序FontsDB';
@@ -684,8 +709,46 @@
         days: {},
         monthlySupplements: {},
         monthlyNotes: {},
-        courses: [] // 首次載入完全空白 (0 / 0)
+        courseFolders: [], // v4.4 兩層課池：先建課程資料夾，再導入課表（零預設假資料）
+        courses: [] // 保留舊版欄位僅作遷移相容
       };
+    }
+
+    // 相容舊版扁平 courses 陣列：自動歸入「未分類課程」資料夾，不遺失任何資料
+    function migrateLegacyCourses(parsed) {
+      let folders = Array.isArray(parsed.courseFolders) ? parsed.courseFolders : [];
+      const legacy = Array.isArray(parsed.courses) ? parsed.courses : [];
+      if (legacy.length > 0 && folders.length === 0) {
+        folders = [{
+          id: uid(),
+          name: '未分類課程',
+          note: '由舊版課池自動遷移保留',
+          color: '#5F7791',
+          lessons: legacy.map(c => ({
+            id: c.id || uid(),
+            title: c.title || '未命名課節',
+            tag: c.tag || '',
+            status: c.status || 'todo',
+            listenH: Number(c.listenH) || 0,
+            practiceH: Number(c.practiceH) || 0
+          }))
+        }];
+      } else {
+        folders = folders.map(f => ({
+          ...f,
+          color: f.color || '#5F7791',
+          lessons: Array.isArray(f.lessons) ? f.lessons : []
+        }));
+      }
+      return folders;
+    }
+
+    function getAllLessons() {
+      const list = [];
+      (state.courseFolders || []).forEach(f => {
+        (f.lessons || []).forEach(l => list.push({ folder: f, lesson: l }));
+      });
+      return list;
     }
 
     function emptyDay() {
@@ -727,7 +790,8 @@
             monthlySupplements: parsed.monthlySupplements || {},
             monthlyNotes: parsed.monthlyNotes || {},
             customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
-            courses: Array.isArray(parsed.courses) ? parsed.courses : []
+            courseFolders: migrateLegacyCourses(parsed),
+            courses: []
           };
         }
         const fresh = createEmptyState();
@@ -746,7 +810,7 @@
     let viewMonth = parseDate(activeDate).getMonth();
     let stampModeOpen = false;
     let activeStamp = 'A';
-    let poolTrack = 'ALL';
+    let activeFolderId = null; // v4.4 當前開啟的課程資料夾 ID（null 代表在第一層列表）
     let poolStatusFilter = 'ALL';
     let settingsTab = 'work';
 
@@ -1023,7 +1087,8 @@
             </div>`).join('')}</div>`
         : `<div class="indigo-empty-line" onclick="setRoom('calendar')">本月尚未排班 · 前往日曆安排 ›</div>`;
 
-      const doneCourses = state.courses.filter(c => c.status === 'done').length;
+      const allLessons = getAllLessons();
+      const doneCourses = allLessons.filter(x => x.lesson.status === 'done').length;
 
       document.getElementById('app-main').innerHTML = `
         <div class="lobby-grid">
@@ -1070,237 +1135,186 @@
 
         <footer class="lobby-footer">
           <div>本月節奏 · <span class="footer-link" onclick="setRoom('calendar')">打開日曆 ›</span></div>
-          <div>畫畫課池 · <span class="footer-link num" onclick="setRoom('pool')">${doneCourses} / ${state.courses.length} 節 ›</span></div>
+          <div>畫畫課池 · <span class="footer-link num" onclick="activeFolderId=null; setRoom('pool')">${doneCourses} / ${allLessons.length} 節 ›</span></div>
         </footer>
       `;
     }
 
     /* ==========================================================================
-       5. 房間二：全寬 2合1 日曆（快蓋章持久工具列 ＋ 滿格莫蘭迪底色）
+       6. 房間三：兩層結構「課池」（第一層課程資料夾 → 第二層課節列表）
        ========================================================================== */
-    function renderCalendar() {
-      const today = todayStr();
-      const s = state.settings;
+    function renderPool() {
+      const folders = state.courseFolders || [];
+      if (activeFolderId && !folders.some(f => f.id === activeFolderId)) activeFolderId = null;
 
-      const topBar = `
-        <div class="room-bar">
-          <div class="seg-switch">
-            <button class="${calSubView === 'month' ? 'active' : ''}" onclick="calSubView='month'; render()">月曆</button>
-            <button class="${calSubView === 'week' ? 'active' : ''}" onclick="calSubView='week'; render()">週軸</button>
-          </div>
-          <div class="cal-title-nav">
-            <button class="btn-ghost" onclick="${calSubView === 'month' ? 'shiftViewMonth(-1)' : `activeDate=addDays(activeDate,-7); syncYMFromActive(); render()`}">‹</button>
-            <span class="cal-title-text num">${calSubView === 'month' ? `${viewYear}年 ${viewMonth + 1}月` : (() => { const w = weekDatesOf(activeDate); return `${w[0].slice(5)} — ${w[6].slice(5)}`; })()}</span>
-            <button class="btn-ghost" onclick="${calSubView === 'month' ? 'shiftViewMonth(1)' : `activeDate=addDays(activeDate,7); syncYMFromActive(); render()`}">›</button>
-            <button class="pill" onclick="activeDate=todayStr(); syncYMFromActive(); render()">回今天</button>
-          </div>
-          <div>
-            ${calSubView === 'month'
-              ? `<button class="${stampModeOpen ? 'btn-anchor' : ''}" onclick="stampModeOpen=!stampModeOpen; render()">${stampModeOpen ? '✓ 排班模式中' : '排班模式（快蓋章）'}</button>`
-              : `<div class="week-legend">
-                  <span class="leg-item"><span class="leg-sw" style="background:var(--shift-b-bg);border:1px solid var(--shift-b-ink)"></span>上班</span>
-                  <span class="leg-item"><span class="leg-sw" style="background:#E9DFC9"></span>通勤</span>
-                  <span class="leg-item"><span class="leg-sw" style="background:rgba(95,119,145,0.3)"></span>補眠保護</span>
-                  <span class="leg-item"><span class="leg-sw" style="background:rgba(110,140,109,0.35)"></span>可用空檔</span>
-                </div>`
-            }
-          </div>
-        </div>
-      `;
+      if (!activeFolderId) {
+        // 第一層：課程資料夾列表
+        const allLessons = getAllLessons();
+        const totalLessons = allLessons.length;
+        const totalDone = allLessons.filter(x => x.lesson.status === 'done').length;
 
-      if (calSubView === 'month') {
-        let stampHtml = '';
-        if (stampModeOpen) {
-          const stamps = [['休', '休'], ['A', 'A更'], ['C', 'C更'], ['B', 'B更'], ['3x', '3×三工']];
-          stampHtml = `
-            <div class="stamp-toolbar">
-              <div class="stamp-row">
-                <span style="font-size:12.5px;font-weight:700;color:var(--anchor)">快蓋章（點任意日期格即時套用）：</span>
-                ${stamps.map(([k, l]) => `<button class="pill ${activeStamp === k ? 'active' : ''}" onclick="activeStamp='${k}'; render()">${l}</button>`).join('')}
-              </div>
-              <div class="stamp-presets-bar">
-                <span class="preset-grp">A更 <input type="text" class="num" value="${fmtClock(s.aStart)}" onchange="state.settings.aStart=parseClockStr(this.value); saveState()" />–<input type="text" class="num" value="${fmtClock(s.aEnd)}" onchange="state.settings.aEnd=parseClockStr(this.value, state.settings.aStart); saveState()" /></span>
-                <span class="preset-grp">C更 <input type="text" class="num" value="${fmtClock(s.cStart)}" onchange="state.settings.cStart=parseClockStr(this.value); saveState()" />–<input type="text" class="num" value="${fmtClock(s.cEnd)}" onchange="state.settings.cEnd=parseClockStr(this.value, state.settings.cStart); saveState()" /></span>
-                <span class="preset-grp">B更 <input type="text" class="num" value="${fmtClock(s.bStart)}" onchange="state.settings.bStart=parseClockStr(this.value); saveState()" />–<input type="text" class="num" value="${fmtClock(s.bEnd)}" onchange="state.settings.bEnd=parseClockStr(this.value, state.settings.bStart); saveState()" /></span>
-              </div>
-            </div>
-          `;
-        }
-
-        const first = new Date(viewYear, viewMonth, 1);
-        const offset = first.getDay() === 0 ? 6 : first.getDay() - 1;
-        const start = new Date(viewYear, viewMonth, 1 - offset);
-        let cells = '';
-        for (let i = 0; i < 42; i++) {
-          const cur = new Date(start); cur.setDate(start.getDate() + i);
-          const ds = fmtDate(cur);
-          const rec = getDayData(ds);
-          const isOther = cur.getMonth() !== viewMonth;
-          let shiftCls = '', mid = '';
-          if (rec.shift) {
-            const c = calcShift(rec.shift);
-            shiftCls = `shift-${c.type}`;
-            mid = `<div class="m-shift-info"><div class="m-shift-main">${c.type}更 ${fmtH1(c.paidMins)}h ${rec.shift.isTriple ? '3×' : ''}${rec.shift.verified ? ' ✓' : ''}</div><div class="m-shift-time num">${fmtClock(rec.shift.startMin)}–${fmtClock(rec.shift.endMin)}</div></div>`;
-          } else if (!isOther) {
-            mid = `<div class="m-rest-lbl">${esc(rec.restTag || '休')}</div>`;
-          }
-          const dots = [];
-          if (sumDayDraw(rec).totalH > 0) dots.push(`<span class="m-dot" style="background:var(--cat-draw)"></span>`);
-          if (state.settings.showSport && sumDaySport(rec).hours > 0) dots.push(`<span class="m-dot" style="background:var(--cat-sport)"></span>`);
-          state.customCategories.filter(c => c.enabled !== false).forEach(cat => {
-            if (sumDayCustom(rec, cat.id) > 0) dots.push(`<span class="m-dot" style="background:${cat.color}"></span>`);
-          });
-
-          cells += `
-            <div class="m-cell ${shiftCls} ${isOther ? 'other' : ''} ${ds === today ? 'today' : ''}" onclick="onMonthCellClick('${ds}')">
-              <div class="m-day-hd"><span class="m-day-num num">${cur.getDate()}</span>${ds === today ? '<span class="m-today-tag">今日</span>' : ''}</div>
-              ${mid}
-              <div class="m-dots">${dots.join('')}</div>
-            </div>
-          `;
+        let gridHtml = '';
+        if (folders.length === 0) {
+          gridHtml = `
+            <div class="empty-pool-box" style="margin-top:20px">
+              <div style="font-size:17px;font-weight:700;margin-bottom:6px">尚未建立任何課程資料夾 (0 / 0)</div>
+              <div style="font-size:13px;color:var(--ink-2);margin-bottom:18px">先建立一門課程（例如「速寫班長 60 天」、「初級葡文」），再批量貼上課表</div>
+              <button class="btn-anchor" onclick="openFolderModal()">+ 新增課程資料夾</button>
+            </div>`;
+        } else {
+          gridHtml = `<div class="folder-grid">${folders.map((f, idx) => {
+            const lessons = f.lessons || [];
+            const tot = lessons.length;
+            const dn = lessons.filter(l => l.status === 'done').length;
+            const pct = tot > 0 ? Math.round((dn / tot) * 100) : 0;
+            return `
+              <div class="folder-card" onclick="activeFolderId='${f.id}'; poolStatusFilter='ALL'; render()">
+                <div class="folder-hd">
+                  <div class="folder-title-wrap">
+                    <span class="folder-dot" style="background:${esc(f.color || '#5F7791')}"></span>
+                    <div>
+                      <div class="folder-name">${esc(f.name)}</div>
+                      ${f.note ? `<div class="folder-note">${esc(f.note)}</div>` : ''}
+                    </div>
+                  </div>
+                  <div class="folder-actions" onclick="event.stopPropagation()">
+                    <button class="btn-xs" title="上移" onclick="moveFolder(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.35"' : ''}>↑</button>
+                    <button class="btn-xs" title="下移" onclick="moveFolder(${idx}, 1)" ${idx === folders.length - 1 ? 'disabled style="opacity:0.35"' : ''}>↓</button>
+                    <button class="btn-xs" title="編輯" onclick="openFolderModal('${f.id}')">編輯</button>
+                    <button class="btn-xs btn-danger" title="刪除" onclick="confirmDeleteFolder('${f.id}')">刪除</button>
+                  </div>
+                </div>
+                <div class="folder-prog-wrap">
+                  <div class="folder-prog-bar"><div style="width:${pct}%;height:100%;background:${esc(f.color || 'var(--anchor)')}"></div></div>
+                  <div class="folder-prog-meta num">
+                    <span>已完成 ${dn} / ${tot} 節</span>
+                    <span>${pct}%</span>
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}</div>`;
         }
 
         document.getElementById('app-main').innerHTML = `
-          ${topBar}${stampHtml}
-          <div class="month-table">
-            <div class="month-wds"><div>週一</div><div>週二</div><div>週三</div><div>週四</div><div>週五</div><div>週六</div><div>週日</div></div>
-            <div class="month-cells">${cells}</div>
+          <div class="pool-hd">
+            <div>
+              <h1 style="font-size:30px;margin:0;letter-spacing:0.08em">畫畫課池</h1>
+              <div style="font-size:13px;color:var(--ink-2);margin-top:4px">先新增課程資料夾，再導入課表 · 共 ${folders.length} 門課程</div>
+            </div>
+            <div class="pool-stats">
+              <div><div class="pool-big num">${totalDone} / ${totalLessons} <span style="font-size:14px;font-weight:400">節</span></div><div style="font-size:12px;color:var(--ink-2)">總完課進度</div></div>
+              <button class="btn-anchor" onclick="openFolderModal()">+ 新增課程資料夾</button>
+            </div>
           </div>
+          <div class="pool-prog-bar"><div style="width:${totalLessons ? (totalDone / totalLessons) * 100 : 0}%;background:var(--anchor)"></div></div>
+          ${gridHtml}
         `;
-      } else {
-        const wds = weekDatesOf(activeDate), baseM = 480, pxPerMin = 50 / 60;
-        const hdCells = wds.map(ds => {
-          const d = parseDate(ds);
-          return `<div class="week-hd-cell ${ds === today ? 'today' : ''}" onclick="openDayModal('${ds}')"><div style="font-size:11.5px;color:var(--ink-2)">${WEEKDAYS[d.getDay()]}</div><div class="num" style="font-size:16px;font-weight:700">${d.getDate()}</div></div>`;
-        }).join('');
-
-        let timeLabels = '';
-        for (let h = 8; h <= 26; h += 2) {
-          const lbl = h < 24 ? `${String(h).padStart(2, '0')}:00` : (h === 24 ? '24:00' : `次0${h - 24}:00`);
-          timeLabels += `<div class="week-t-lbl num" style="top:${(h - 8) * 50}px">${lbl}</div>`;
-        }
-
-        const dayCols = wds.map(ds => {
-          const rec = getDayData(ds), sleep = getSleepProtection(ds), comm = state.settings.commuteMins || 45;
-          let blocks = '';
-          if (sleep) {
-            const top = Math.max(0, (sleep.startMin - baseM) * pxPerMin), h = Math.max(24, (sleep.endMin - sleep.startMin) * pxPerMin);
-            blocks += `<div class="wk-blk wk-sleep" style="top:${top}px;height:${h}px"><strong>跨夜補眠保護</strong><br/>至 ${fmtClock(sleep.endMin)}</div>`;
-          }
-          if (rec.shift) {
-            const c = calcShift(rec.shift), sTop = Math.max(0, (rec.shift.startMin - baseM) * pxPerMin), sH = Math.max(30, c.spanMins * pxPerMin);
-            const depMin = Math.max(baseM, rec.shift.startMin - comm);
-            blocks += `<div class="wk-blk wk-commute" style="top:${(depMin - baseM) * pxPerMin}px;height:${Math.max(16, (rec.shift.startMin - depMin) * pxPerMin)}px">${fmtClock(depMin)} 通勤</div>`;
-            blocks += `<div class="wk-blk wk-shift-${c.type}" style="top:${sTop}px;height:${sH}px"><strong>${c.type}更 ${fmtClock(rec.shift.startMin)}–${fmtClock(rec.shift.endMin)}</strong><br/><span class="num">實薪 ${fmtH1(c.paidMins)}h · 扣休 ${c.breakMins}m</span></div>`;
-            const arrMin = Math.min(1560, rec.shift.endMin + comm);
-            blocks += `<div class="wk-blk wk-commute" style="top:${(rec.shift.endMin - baseM) * pxPerMin}px;height:${Math.max(16, (arrMin - rec.shift.endMin) * pxPerMin)}px">回程至 ${fmtClock(arrMin)}</div>`;
-            const awake = sleep ? sleep.endMin : 540;
-            if (depMin - awake >= 60) blocks += `<div class="wk-blk wk-free" style="top:${(awake - baseM) * pxPerMin}px;height:${(depMin - awake) * pxPerMin}px">可用空檔<br/><span class="num">${fmtClock(awake)}–${fmtClock(depMin)}</span></div>`;
-          } else {
-            const awake = sleep ? sleep.endMin : 600;
-            blocks += `<div class="wk-blk wk-free" style="top:${(awake - baseM) * pxPerMin}px;height:200px"><strong>全日可用空檔</strong><br/>適合長課與速寫</div>`;
-          }
-          const drawH = sumDayDraw(rec).totalH;
-          if (drawH > 0) blocks += `<div class="wk-blk wk-log" style="top:${(600 - baseM) * pxPerMin}px;height:${Math.max(26, Math.min(140, drawH * 50))}px"><strong>畫畫 ${drawH}h</strong></div>`;
-          const sportH = sumDaySport(rec).hours;
-          if (state.settings.showSport && sportH > 0) blocks += `<div class="wk-blk wk-sport" style="top:${(1020 - baseM) * pxPerMin}px;height:${Math.max(24, sportH * 50)}px"><strong>運動 ${sportH}h</strong></div>`;
-          return `<div class="week-day-col" onclick="openDayModal('${ds}')">${blocks}</div>`;
-        }).join('');
-
-        document.getElementById('app-main').innerHTML = `${topBar}<div class="week-board"><div class="week-hd-row"><div></div>${hdCells}</div><div class="week-scroll"><div class="week-grid"><div class="week-time-col">${timeLabels}</div>${dayCols}</div></div></div>`;
+        return;
       }
-    }
 
-    function syncYMFromActive() { const d = parseDate(activeDate); viewYear = d.getFullYear(); viewMonth = d.getMonth(); }
-
-    function onMonthCellClick(ds) {
-      activeDate = ds;
-      if (!stampModeOpen) { openDayModal(ds); return; }
-      const rec = ensureDay(ds), s = state.settings;
-      if (activeStamp === '休') { rec.shift = null; rec.restTag = '休'; }
-      else if (activeStamp === '3x') {
-        if (rec.shift) rec.shift.isTriple = !rec.shift.isTriple;
-        else toast('當日尚未排班');
-      } else {
-        const map = { A: [s.aStart, s.aEnd], C: [s.cStart, s.cEnd], B: [s.bStart, s.bEnd] };
-        const [st, en] = map[activeStamp] || [s.bStart, s.bEnd];
-        rec.shift = { startMin: st, endMin: en, breakAuto: true, breakMins: null, isTriple: false, verified: false };
-      }
-      saveState(); render();
-    }
-
-    /* ==========================================================================
-       6. 房間三：畫畫課池
-       ========================================================================== */
-    function renderPool() {
-      const total = state.courses.length;
-      const done = state.courses.filter(c => c.status === 'done').length;
-      const doing = state.courses.filter(c => c.status === 'doing').length;
+      // 第二層：單一課程資料夾內的課節列表
+      const folder = folders.find(f => f.id === activeFolderId);
+      const lessons = folder.lessons || [];
+      const total = lessons.length;
+      const done = lessons.filter(c => c.status === 'done').length;
+      const doing = lessons.filter(c => c.status === 'doing').length;
       const todo = total - done - doing;
-      const totL = state.courses.reduce((a, c) => a + (Number(c.listenH) || 0), 0);
-      const totP = state.courses.reduce((a, c) => a + (Number(c.practiceH) || 0), 0);
+      const totL = lessons.reduce((a, c) => a + (Number(c.listenH) || 0), 0);
+      const totP = lessons.reduce((a, c) => a + (Number(c.practiceH) || 0), 0);
       const ratio = totL > 0 ? (totP / totL).toFixed(1) : '0.0';
 
-      const dynamicTracks = Array.from(new Set(state.courses.map(c => c.track || '未分類')));
-      if (poolTrack !== 'ALL' && !dynamicTracks.includes(poolTrack)) poolTrack = 'ALL';
-      let filtered = state.courses.map((c, idx) => ({ c, idx }));
-      if (poolTrack !== 'ALL') filtered = filtered.filter(x => (x.c.track || '未分類') === poolTrack);
+      let filtered = lessons.map((c, idx) => ({ c, idx }));
       if (poolStatusFilter !== 'ALL') filtered = filtered.filter(x => x.c.status === poolStatusFilter);
 
-      const trackBtns = [
-        `<button class="track-btn ${poolTrack === 'ALL' ? 'active' : ''}" onclick="poolTrack='ALL'; render()"><span>全部課程</span><span class="num" style="font-size:12px;color:var(--ink-3)">${total}</span></button>`,
-        ...dynamicTracks.map(t => {
-          const list = state.courses.filter(c => (c.track || '未分類') === t);
-          return `<button class="track-btn ${poolTrack === t ? 'active' : ''}" onclick="poolTrack='${esc(t)}'; render()"><span>${esc(t)}</span><span class="num" style="font-size:12px;color:var(--ink-3)">${list.filter(c => c.status === 'done').length}/${list.length}</span></button>`;
-        })
-      ].join('');
+      const statusFilters = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px">${[['ALL', `全部 (${total})`], ['todo', `待開始 (${todo})`], ['doing', `進行中 (${doing})`], ['done', `已完課 (${done})`]].map(([k, l]) => `<button class="pill ${poolStatusFilter === k ? 'active' : ''}" onclick="poolStatusFilter='${k}'; render()">${l}</button>`).join('')}</div>`;
 
-      const statusFilters = `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:5px">${[['ALL', '全部'], ['todo', '待開始'], ['doing', '進行中'], ['done', '已完課']].map(([k, l]) => `<button class="pill ${poolStatusFilter === k ? 'active' : ''}" onclick="poolStatusFilter='${k}'; render()">${l}</button>`).join('')}</div>`;
-
-      let rightContent = '';
+      let listHtml = '';
       if (total === 0) {
-        rightContent = `<div class="empty-pool-box"><div style="font-size:17px;font-weight:700;margin-bottom:6px">目前課池為空 (0 / 0)</div><div style="font-size:13px;color:var(--ink-2);margin-bottom:18px">按你自己的順序逐堂新增，或一次批量貼上多行課表</div><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn-anchor" onclick="openAddCourseModal()">+ 新增課程</button><button onclick="openBatchImportModal()">批量貼上課表</button></div></div>`;
+        listHtml = `<div class="empty-pool-box" style="margin-top:18px"><div style="font-size:16px;font-weight:700;margin-bottom:6px">此課程尚無課節 (0 / 0)</div><div style="font-size:13px;color:var(--ink-2);margin-bottom:16px">逐堂新增，或一次批量貼上純文字課表（每行一堂）</div><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn-anchor" onclick="openAddLessonModal()">+ 新增課節</button><button onclick="openBatchImportModal()">批量貼上課表</button></div></div>`;
       } else if (filtered.length === 0) {
-        rightContent = `<div style="padding:32px;text-align:center;color:var(--ink-3)">此篩選條件下尚無課程</div>`;
+        listHtml = `<div style="padding:32px;text-align:center;color:var(--ink-3)">此篩選條件下尚無課節</div>`;
       } else {
-        rightContent = filtered.map(({ c, idx }) => {
+        listHtml = `<div style="margin-top:10px;border-top:1px solid var(--line)">${filtered.map(({ c, idx }) => {
           const icon = c.status === 'done' ? '✓' : (c.status === 'doing' ? '◐' : '○');
           const col = c.status === 'done' ? '#4E7256' : (c.status === 'doing' ? 'var(--anchor)' : 'var(--ink-3)');
           return `<div class="lesson-row">
             <button class="lesson-status-btn" style="color:${col}" onclick="cycleLessonStatus('${c.id}')" title="切換狀態">${icon}</button>
-            <div><span style="font-weight:${c.status === 'doing' ? '700' : '500'};${c.status === 'done' ? 'color:var(--ink-2)' : ''}">${esc(c.title)}</span>${c.track ? `<span class="lesson-tag">${esc(c.track)}</span>` : ''}${c.tag ? `<span class="lesson-tag">${esc(c.tag)}</span>` : ''}</div>
+            <div><span style="font-weight:${c.status === 'doing' ? '700' : '500'};${c.status === 'done' ? 'color:var(--ink-2)' : ''}">${esc(c.title)}</span>${c.tag ? `<span class="lesson-tag">${esc(c.tag)}</span>` : ''}</div>
             <div class="num" style="font-size:12.5px;color:var(--ink-2)">聽 ${r1(c.listenH)}h · 練 ${r1(c.practiceH)}h</div>
             <div class="lesson-actions">
               <button class="btn-xs ${c.status === 'doing' ? 'btn-anchor' : ''}" onclick="openLessonLogModal('${c.id}')">+ 補錄</button>
-              <button class="btn-xs" onclick="moveCourse(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.35"' : ''}>↑</button>
-              <button class="btn-xs" onclick="moveCourse(${idx}, 1)" ${idx === total - 1 ? 'disabled style="opacity:0.35"' : ''}>↓</button>
-              <button class="btn-xs btn-danger" onclick="deleteCourse('${c.id}')">刪除</button>
+              <button class="btn-xs" onclick="moveLesson(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.35"' : ''}>↑</button>
+              <button class="btn-xs" onclick="moveLesson(${idx}, 1)" ${idx === total - 1 ? 'disabled style="opacity:0.35"' : ''}>↓</button>
+              <button class="btn-xs btn-danger" onclick="deleteLesson('${c.id}')">刪除</button>
             </div></div>`;
-        }).join('');
+        }).join('')}</div>`;
       }
 
       document.getElementById('app-main').innerHTML = `
+        <div style="margin-bottom:10px">
+          <button class="edit-link" style="padding-left:0;font-size:14px" onclick="activeFolderId=null; render()">← 返回全部課程</button>
+        </div>
         <div class="pool-hd">
-          <div><h1 style="font-size:30px;margin:0;letter-spacing:0.08em">畫畫課池</h1><div style="font-size:13px;color:var(--ink-2);margin-top:4px">自由排序 · 與本月畫畫總帳雙向同步</div></div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="folder-dot" style="width:12px;height:12px;background:${esc(folder.color || '#5F7791')}"></span>
+            <div>
+              <h1 style="font-size:28px;margin:0;letter-spacing:0.06em">${esc(folder.name)}</h1>
+              ${folder.note ? `<div style="font-size:13px;color:var(--ink-2);margin-top:3px">${esc(folder.note)}</div>` : ''}
+            </div>
+          </div>
           <div class="pool-stats">
             <div><div class="pool-big num">${done} / ${total} <span style="font-size:14px;font-weight:400">節</span></div><div style="font-size:12px;color:var(--ink-2)">已完課</div></div>
             <div><div class="pool-big num">1 : ${ratio}</div><div style="font-size:12px;color:var(--ink-2)">聽練比</div></div>
             <div style="display:flex;gap:7px;flex-wrap:wrap">
-              <button class="btn-anchor" onclick="openAddCourseModal()">+ 新增課程</button>
-              <button onclick="openBatchImportModal()">批量貼上</button>
-              <button class="btn-danger" onclick="confirmClearPool()" ${total === 0 ? 'disabled style="opacity:0.4"' : ''}>清空課池</button>
+              <button class="btn-anchor" onclick="openAddLessonModal()">+ 新增課節</button>
+              <button onclick="openBatchImportModal()">批量貼上課表</button>
+              <button class="btn-danger" onclick="confirmClearFolderLessons()" ${total === 0 ? 'disabled style="opacity:0.4"' : ''}>清空此課節</button>
             </div>
           </div>
         </div>
-        <div class="pool-prog-bar"><div style="width:${total ? (done / total) * 100 : 0}%;background:var(--anchor)"></div><div style="width:${total ? (doing / total) * 100 : 0}%;background:#8B9DB5"></div></div>
-        <div style="font-size:12.5px;color:var(--ink-2)">已完課 ${done} 節 · 進行中 ${doing} 節 · 待開始 ${todo} 節</div>
-        <div class="pool-body"><div class="track-list">${trackBtns}${statusFilters}</div><div>${rightContent}</div></div>`;
+        <div class="pool-prog-bar"><div style="width:${total ? (done / total) * 100 : 0}%;background:${esc(folder.color || 'var(--anchor)')}"></div><div style="width:${total ? (doing / total) * 100 : 0}%;background:#8B9DB5"></div></div>
+        ${statusFilters}
+        ${listHtml}`;
     }
 
-    function cycleLessonStatus(id) { const c = state.courses.find(x => x.id === id); if (!c) return; c.status = c.status === 'todo' ? 'doing' : (c.status === 'doing' ? 'done' : 'todo'); saveState(); render(); }
-    function moveCourse(idx, delta) { const t = idx + delta; if (t < 0 || t >= state.courses.length) return; const [item] = state.courses.splice(idx, 1); state.courses.splice(t, 0, item); saveState(); render(); }
-    function deleteCourse(id) { state.courses = state.courses.filter(x => x.id !== id); saveState(); render(); toast('已刪除此課程'); }
-    function confirmClearPool() { openConfirm('清空畫畫課池', '確定要移除課池內的全部課程嗎？（排班與月報補記資料會完整保留）', () => { state.courses = []; poolTrack = 'ALL'; poolStatusFilter = 'ALL'; saveState(); render(); toast('已清空課池'); }); }
+    function getActiveFolder() { return (state.courseFolders || []).find(f => f.id === activeFolderId); }
+    function moveFolder(idx, delta) {
+      const arr = state.courseFolders; const t = idx + delta;
+      if (t < 0 || t >= arr.length) return;
+      const [item] = arr.splice(idx, 1); arr.splice(t, 0, item); saveState(); render();
+    }
+    function confirmDeleteFolder(id) {
+      const f = (state.courseFolders || []).find(x => x.id === id);
+      if (!f) return;
+      openConfirm('刪除課程資料夾', `確定要刪除「${f.name}」及其內部的 ${(f.lessons || []).length} 堂課節嗎？（已錄入的排班與畫畫紀錄會保留）`, () => {
+        state.courseFolders = state.courseFolders.filter(x => x.id !== id);
+        if (activeFolderId === id) activeFolderId = null;
+        saveState(); render(); toast('已刪除課程資料夾');
+      });
+    }
+    function cycleLessonStatus(id) {
+      const f = getActiveFolder(); if (!f) return;
+      const c = (f.lessons || []).find(x => x.id === id); if (!c) return;
+      c.status = c.status === 'todo' ? 'doing' : (c.status === 'doing' ? 'done' : 'todo');
+      saveState(); render();
+    }
+    function moveLesson(idx, delta) {
+      const f = getActiveFolder(); if (!f) return;
+      const arr = f.lessons; const t = idx + delta;
+      if (t < 0 || t >= arr.length) return;
+      const [item] = arr.splice(idx, 1); arr.splice(t, 0, item); saveState(); render();
+    }
+    function deleteLesson(id) {
+      const f = getActiveFolder(); if (!f) return;
+      f.lessons = (f.lessons || []).filter(x => x.id !== id);
+      saveState(); render(); toast('已刪除此課節');
+    }
+    function confirmClearFolderLessons() {
+      const f = getActiveFolder(); if (!f) return;
+      openConfirm('清空此課節', `確定要移除「${f.name}」內的全部課節嗎？（課程資料夾本身會保留）`, () => {
+        f.lessons = []; poolStatusFilter = 'ALL'; saveState(); render(); toast('已清空此課節');
+      });
+    }
 
     /* ==========================================================================
        7. 房間四：月報與統計板塊管理
@@ -1538,12 +1552,80 @@
     function deleteSportEntry(id) { const r = ensureDay(activeDayKey); r.sportEntries = r.sportEntries.filter(e => e.id !== id); saveState(); renderDayModal(); render(); }
     function clearWholeDay() { delete state.days[activeDayKey]; saveState(); closeModal(); render(); toast('已清空當日檔案'); }
 
-    function openAddCourseModal() { openModal(`<div class="m-hd"><span class="m-hd-title">新增課程</span><button class="btn-ghost" onclick="closeModal()">✕</button></div><div class="m-bd"><div class="field"><label>課程名稱</label><input type="text" id="nc-title" placeholder="例：第01課 基礎色塊抓型" /></div><div class="row-2"><div class="field"><label>軌道 / 分類</label><input type="text" id="nc-track" value="我的課表" /></div><div class="field"><label>標籤</label><select id="nc-tag"><option>帶畫</option><option>理論</option><option>點評</option><option>作業</option><option value="">無標籤</option></select></div></div></div><div class="m-ft"><button onclick="closeModal()">取消</button><button class="btn-anchor" onclick="saveNewCourse()">加入課池</button></div>`); }
-    function saveNewCourse() { const title = document.getElementById('nc-title').value.trim(); if (!title) return; state.courses.push({ id: uid(), track: document.getElementById('nc-track').value.trim() || '我的課表', title, tag: document.getElementById('nc-tag').value, status: 'todo', listenH: 0, practiceH: 0 }); saveState(); closeModal(); render(); toast('已新增課程'); }
-    function openBatchImportModal() { openModal(`<div class="m-hd"><span class="m-hd-title">批量貼上課程（嚴格按順序匯入）</span><button class="btn-ghost" onclick="closeModal()">✕</button></div><div class="m-bd"><div class="row-2"><div class="field"><label>軌道 / 分類</label><input type="text" id="bi-track" value="我的課表" /></div><div class="field"><label>預設標籤</label><select id="bi-tag"><option>帶畫</option><option>理論</option><option>點評</option><option>作業</option><option value="">無標籤</option></select></div></div><div class="field"><label>每行一堂課：</label><textarea id="bi-lines" rows="8" placeholder="第1課 ...&#10;第2課 ..."></textarea></div></div><div class="m-ft"><button onclick="closeModal()">取消</button><button class="btn-anchor" onclick="saveBatchImport()">依序匯入</button></div>`); }
-    function saveBatchImport() { const lines = (document.getElementById('bi-lines').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean); if (!lines.length) return; const track = document.getElementById('bi-track').value.trim() || '我的課表', tag = document.getElementById('bi-tag').value; lines.forEach(title => state.courses.push({ id: uid(), track, title, tag, status: 'todo', listenH: 0, practiceH: 0 })); saveState(); closeModal(); render(); toast(`已依序匯入 ${lines.length} 堂課`); }
-    function openLessonLogModal(id) { const c = state.courses.find(x => x.id === id); if (!c) return; openModal(`<div class="m-hd"><span class="m-hd-title">補錄課程進度</span><button class="btn-ghost" onclick="closeModal()">✕</button></div><div class="m-bd"><div style="font-weight:700">${esc(c.title)}</div><div class="row-2"><div class="field"><label>聽課 (+h)</label><input type="number" id="ll-l" step="0.5" value="0" /></div><div class="field"><label>練習 (+h)</label><input type="number" id="ll-p" step="0.5" value="1" /></div></div><label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" id="ll-done" ${c.status === 'done' ? 'checked' : ''} /> 標記為已完課</label></div><div class="m-ft"><button onclick="closeModal()">取消</button><button class="btn-anchor" onclick="saveLessonLog('${id}')">確認補錄</button></div>`); }
-    function saveLessonLog(id) { const c = state.courses.find(x => x.id === id); if (!c) return; const l = Number(document.getElementById('ll-l').value) || 0, p = Number(document.getElementById('ll-p').value) || 0; c.listenH = r1((c.listenH || 0) + l); c.practiceH = r1((c.practiceH || 0) + p); c.status = document.getElementById('ll-done').checked ? 'done' : 'doing'; if (l > 0 || p > 0) ensureDay(todayStr()).drawEntries.push({ id: uid(), listenH: r1(l), practiceH: r1(p), sketches: 0, note: c.title }); saveState(); closeModal(); render(); toast('已同步至今日畫畫'); }
+    // 新增 / 編輯課程資料夾（第一層）
+    let pickedFolderColor = '#5F7791';
+    function openFolderModal(editId) {
+      const existing = editId ? (state.courseFolders || []).find(x => x.id === editId) : null;
+      pickedFolderColor = existing ? (existing.color || '#5F7791') : CUSTOM_SWATCHES[(state.courseFolders || []).length % CUSTOM_SWATCHES.length];
+      const swatches = ['#5F7791', '#BE7758', '#6E8C6D', '#8C7A9B', '#B89B62', '#A87676'];
+      openModal(`
+        <div class="m-hd"><span class="m-hd-title">${existing ? '編輯課程資料夾' : '新增課程資料夾'}</span><button class="btn-ghost" onclick="closeModal()">✕</button></div>
+        <div class="m-bd">
+          <div class="field"><label>課程名稱</label><input type="text" id="fc-name" value="${esc(existing ? existing.name : '')}" placeholder="例：速寫班長 60 天、初級葡文" /></div>
+          <div class="field"><label>簡短備註（選填）</label><input type="text" id="fc-note" value="${esc(existing ? (existing.note || '') : '')}" placeholder="例：1月18日開課，先新手後進階" /></div>
+          <div class="field"><label>標籤顏色</label><div style="display:flex;gap:10px;padding:4px 0">${swatches.map(col => `<button type="button" id="fsw-${col.slice(1)}" style="width:26px;height:26px;border-radius:50%;padding:0;background:${col};border:2px solid ${col === pickedFolderColor ? 'var(--ink)' : 'transparent'}" onclick="pickFolderColor('${col}')"></button>`).join('')}</div></div>
+        </div>
+        <div class="m-ft"><button onclick="closeModal()">取消</button><button class="btn-anchor" onclick="saveFolder('${existing ? existing.id : ''}')">${existing ? '儲存修改' : '建立課程'}</button></div>`);
+    }
+    function pickFolderColor(col) {
+      pickedFolderColor = col;
+      ['5F7791', 'BE7758', '6E8C6D', '8C7A9B', 'B89B62', 'A87676'].forEach(hex => {
+        const el = document.getElementById('fsw-' + hex);
+        if (el) el.style.borderColor = ('#' + hex === col) ? 'var(--ink)' : 'transparent';
+      });
+    }
+    function saveFolder(editId) {
+      const name = (document.getElementById('fc-name').value || '').trim();
+      const note = (document.getElementById('fc-note').value || '').trim();
+      if (!name) { toast('請輸入課程名稱'); return; }
+      if (editId) {
+        const f = (state.courseFolders || []).find(x => x.id === editId);
+        if (f) { f.name = name; f.note = note; f.color = pickedFolderColor; }
+        saveState(); closeModal(); render(); toast('已更新課程資料夾');
+      } else {
+        const nf = { id: uid(), name, note, color: pickedFolderColor, lessons: [] };
+        state.courseFolders.push(nf);
+        saveState(); closeModal(); render(); toast('已建立課程資料夾');
+      }
+    }
+
+    // 新增單堂課節（第二層）
+    function openAddLessonModal() {
+      const f = getActiveFolder(); if (!f) return;
+      openModal(`<div class="m-hd"><span class="m-hd-title">新增課節 · ${esc(f.name)}</span><button class="btn-ghost" onclick="closeModal()">✕</button></div><div class="m-bd"><div class="field"><label>課節名稱</label><input type="text" id="nc-title" placeholder="例：新手-基础色块抓型 (甲荃)" /></div><div class="field"><label>標籤（選填）</label><select id="nc-tag"><option value="">無標籤</option><option>帶畫</option><option>理論</option><option>錄播</option><option>DLC</option><option>點評</option><option>作業</option></select></div></div><div class="m-ft"><button onclick="closeModal()">取消</button><button class="btn-anchor" onclick="saveNewLesson()">加入課表</button></div>`);
+    }
+    function saveNewLesson() {
+      const f = getActiveFolder(); if (!f) return;
+      const title = document.getElementById('nc-title').value.trim(); if (!title) return;
+      f.lessons.push({ id: uid(), title, tag: document.getElementById('nc-tag').value, status: 'todo', listenH: 0, practiceH: 0 });
+      saveState(); closeModal(); render(); toast('已新增課節');
+    }
+    function openBatchImportModal() {
+      const f = getActiveFolder(); if (!f) return;
+      openModal(`<div class="m-hd"><span class="m-hd-title">批量貼上課表 · ${esc(f.name)}</span><button class="btn-ghost" onclick="closeModal()">✕</button></div><div class="m-bd"><div class="field"><label>預設標籤（選填）</label><select id="bi-tag"><option value="">無標籤</option><option>帶畫</option><option>理論</option><option>錄播</option><option>DLC</option><option>點評</option><option>作業</option></select></div><div class="field"><label>每行一堂課（嚴格保留原順序導入此資料夾）：</label><textarea id="bi-lines" rows="9" placeholder="开营仪式&#10;新手-基础色块抓型 (甲荃)&#10;..."></textarea></div></div><div class="m-ft"><button onclick="closeModal()">取消</button><button class="btn-anchor" onclick="saveBatchImport()">依序導入</button></div>`);
+    }
+    function saveBatchImport() {
+      const f = getActiveFolder(); if (!f) return;
+      const lines = (document.getElementById('bi-lines').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const tag = document.getElementById('bi-tag').value;
+      lines.forEach(title => f.lessons.push({ id: uid(), title, tag, status: 'todo', listenH: 0, practiceH: 0 }));
+      saveState(); closeModal(); render(); toast(`已依序導入 ${lines.length} 堂課節`);
+    }
+    function openLessonLogModal(id) {
+      const f = getActiveFolder(); if (!f) return;
+      const c = (f.lessons || []).find(x => x.id === id); if (!c) return;
+      openModal(`<div class="m-hd"><span class="m-hd-title">補錄課節進度</span><button class="btn-ghost" onclick="closeModal()">✕</button></div><div class="m-bd"><div style="font-weight:700">${esc(c.title)}</div><div class="row-2"><div class="field"><label>聽課 (+h)</label><input type="number" id="ll-l" step="0.5" value="0" /></div><div class="field"><label>練習 (+h)</label><input type="number" id="ll-p" step="0.5" value="1" /></div></div><label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" id="ll-done" ${c.status === 'done' ? 'checked' : ''} /> 標記為已完課</label></div><div class="m-ft"><button onclick="closeModal()">取消</button><button class="btn-anchor" onclick="saveLessonLog('${id}')">確認補錄</button></div>`);
+    }
+    function saveLessonLog(id) {
+      const f = getActiveFolder(); if (!f) return;
+      const c = (f.lessons || []).find(x => x.id === id); if (!c) return;
+      const l = Number(document.getElementById('ll-l').value) || 0, p = Number(document.getElementById('ll-p').value) || 0;
+      c.listenH = r1((c.listenH || 0) + l); c.practiceH = r1((c.practiceH || 0) + p);
+      c.status = document.getElementById('ll-done').checked ? 'done' : 'doing';
+      if (l > 0 || p > 0) ensureDay(todayStr()).drawEntries.push({ id: uid(), listenH: r1(l), practiceH: r1(p), sketches: 0, note: c.title });
+      saveState(); closeModal(); render(); toast('已同步至今日畫畫');
+    }
 
     function openCategoryManager() {
       const list = state.customCategories.map(cat => `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><strong>${esc(cat.name)}</strong> (${esc(cat.unit || 'h')})</span><button class="btn-xs btn-danger" onclick="deleteCustomCategory('${cat.id}')">刪除</button></div>`).join('');
@@ -1588,9 +1670,9 @@
           <div class="form-sec"><div class="form-sec-hd"><span>資料備份與還原</span></div><div class="row-2"><button onclick="exportJSON()">匯出 JSON 備份</button><button onclick="document.getElementById('imp-json').click()">匯入 JSON 備份</button><input type="file" id="imp-json" accept=".json" style="display:none" onchange="importJSON(this)" /></div></div>
           <div class="form-sec"><div class="form-sec-hd"><span>分項清理（附確認）</span></div>
             <div style="display:flex;flex-direction:column;gap:8px">
-              <button onclick="confirmClearPool()">清空課池（保留排班）</button>
-              <button onclick="openConfirm('清除補記與重置進度','確定要清除所有月度手動補記與課程進度嗎？（排班會完整保留）', () => { state.monthlySupplements={}; state.courses.forEach(c=>{c.status='todo';c.listenH=0;c.practiceH=0;}); saveState(); closeModal(); render(); toast('已清除補記並重置進度'); })">清除補記與重置進度（保留排班）</button>
-              <button class="btn-danger" onclick="openConfirm('清空全部資料','確定要清空所有排班、畫畫、運動、課池並歸零嗎？', () => { state=createEmptyState(); saveState(); applyPalette(); closeModal(); render(); toast('已清空全部資料並歸零'); })">清空全部資料（歸零重置）</button>
+              <button onclick="openConfirm('清空全部課程資料夾','確定要移除所有課程資料夾與課節嗎？（排班與畫畫紀錄會完整保留）', () => { state.courseFolders=[]; activeFolderId=null; saveState(); closeModal(); render(); toast('已清空課池'); })">清空課池（保留排班）</button>
+              <button onclick="openConfirm('清除補記與重置進度','確定要清除所有月度手動補記與課程進度嗎？（排班會完整保留）', () => { state.monthlySupplements={}; (state.courseFolders||[]).forEach(f=>(f.lessons||[]).forEach(c=>{c.status='todo';c.listenH=0;c.practiceH=0;})); saveState(); closeModal(); render(); toast('已清除補記並重置進度'); })">清除補記與重置進度（保留排班）</button>
+              <button class="btn-danger" onclick="openConfirm('清空全部資料','確定要清空所有排班、畫畫、運動、課池並歸零嗎？', () => { state=createEmptyState(); activeFolderId=null; saveState(); applyPalette(); closeModal(); render(); toast('已清空全部資料並歸零'); })">清空全部資料（歸零重置）</button>
             </div>
           </div>`;
       }
@@ -1610,7 +1692,7 @@
       } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '↻ 檢查並強制刷新最新版'; } toast('刷新失敗，請稍後再試'); }
     }
     function exportJSON() { const b = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `時序備份_${todayStr()}.json`; a.click(); URL.revokeObjectURL(u); toast('已匯出 JSON 備份'); }
-    function importJSON(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const parsed = JSON.parse(r.result), def = createEmptyState(), nd = {}; Object.entries(parsed.days || {}).forEach(([k, v]) => { nd[k] = normalizeDay(v); }); state = { ...def, ...parsed, settings: { ...def.settings, ...(parsed.settings || {}) }, days: nd }; saveState(); applyPalette(); closeModal(); render(); toast('已還原備份'); } catch (e) { toast('檔案格式錯誤'); } }; r.readAsText(f); }
+    function importJSON(inp) { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const parsed = JSON.parse(r.result), def = createEmptyState(), nd = {}; Object.entries(parsed.days || {}).forEach(([k, v]) => { nd[k] = normalizeDay(v); }); state = { ...def, ...parsed, settings: { ...def.settings, ...(parsed.settings || {}) }, days: nd, courseFolders: migrateLegacyCourses(parsed), courses: [] }; activeFolderId = null; saveState(); applyPalette(); closeModal(); render(); toast('已還原備份'); } catch (e) { toast('檔案格式錯誤'); } }; r.readAsText(f); }
 
     function openFontDB() { return new Promise((res, rej) => { const req = indexedDB.open(FONT_DB_NAME, 1); req.onupgradeneeded = e => e.target.result.createObjectStore('fonts'); req.onsuccess = e => res(e.target.result); req.onerror = rej; }); }
     async function loadSavedFont() { try { const db = await openFontDB(); const req = db.transaction('fonts', 'readonly').objectStore('fonts').get('main'); req.onsuccess = async () => { if (req.result) { const ff = new FontFace('CustomUserFont', req.result); await ff.load(); document.fonts.add(ff); } }; } catch (e) {} }
