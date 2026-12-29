@@ -26,14 +26,15 @@
       --seal: #A93E32;
       --veil: rgba(247, 244, 238, 0.78);
 
-      --sage-bg: #DCE6DD;
-      --sage-ink: #2B4229;
-      --terra-bg: #ECD9D2;
-      --terra-ink: #613226;
-      --blue-bg: #D5E0EA;
-      --blue-ink: #23384E;
-      --slate-bg: #E2E5E9;
-      --slate-ink: #364152;
+      /* 低飽和復古莫蘭迪更別色票（鎖死不跳色） */
+      --shift-a-bg: #DCE6DD;
+      --shift-a-ink: #2B4229;
+      --shift-c-bg: #D5E0EA;
+      --shift-c-ink: #23384E;
+      --shift-b-bg: #ECD9D2;
+      --shift-b-ink: #613226;
+      --shift-rest-bg: #EFEAE0;
+      --shift-rest-ink: #6B655C;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -52,6 +53,12 @@
 
     .num { font-variant-numeric: tabular-nums; }
 
+    /* 7 欄固定網格，嚴格一至日不換行 */
+    .cal-grid-7 {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
     /* 奶油霧化景深 ＋ 100% 實心厚棉紙信箋卡 */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 120;
@@ -65,12 +72,12 @@
 
     .letter-card {
       position: relative;
-      background: var(--card); /* 100% solid cotton paper */
+      background: var(--card);
       border: 1px solid var(--line-strong);
       border-radius: 12px;
       box-shadow: 0 24px 60px rgba(35, 32, 28, 0.14), 0 4px 14px rgba(35, 32, 28, 0.05);
       width: 100%;
-      max-width: 620px;
+      max-width: 660px;
       max-height: 88dvh;
       display: flex;
       flex-direction: column;
@@ -112,11 +119,10 @@
       letter-spacing: 0.16em;
     }
 
-    /* 日曆與週軸樣式 */
-    .shift-A { background: var(--sage-bg); color: var(--sage-ink); }
-    .shift-C { background: var(--blue-bg); color: var(--blue-ink); }
-    .shift-B { background: var(--terra-bg); color: var(--terra-ink); }
-    .shift-REST { background: var(--tint); color: var(--ink-2); }
+    .shift-A { background: var(--shift-a-bg); color: var(--shift-a-ink); }
+    .shift-C { background: var(--shift-c-bg); color: var(--shift-c-ink); }
+    .shift-B { background: var(--shift-b-bg); color: var(--shift-b-ink); }
+    .shift-REST { background: var(--shift-rest-bg); color: var(--shift-rest-ink); }
 
     .toast {
       position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(16px);
@@ -162,7 +168,7 @@
           class="w-9 h-9 rounded-full border border-[#CCC4B5] flex items-center justify-center text-[#6B655C] hover:text-[#23201C] hover:border-[#23201C] transition">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
       </div>
@@ -182,11 +188,12 @@
 
   <script>
     /* ==========================================================================
-       1. 核心狀態（純空白零假資料）與資料遷移
+       1. 核心狀態（純空白零假資料）與 IndexedDB 字體持久化
        ========================================================================== */
     const APP_VERSION = 'v4.5';
     const STORAGE_KEY = 'shixu_v45_state';
-    const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+    const WEEKDAYS_MON_SUN = ['一', '二', '三', '四', '五', '六', '日'];
+    const WEEKDAYS_FULL = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
     const CN_MONTHS = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
     const AVAILABLE_TAGS = ['新手', '錄播', 'DLC', '進階', '拓展'];
 
@@ -195,15 +202,14 @@
         settings: {
           currency: 'MOP',
           hourlyRate: 65,
-          tripleMult: 3
+          tripleMult: 3,
+          outboundMins: 0, // 去程通勤（分鐘）
+          returnMins: 0    // 回程通勤（分鐘）
         },
-        // 日曆資料：days['YYYY-MM-DD'] = { shift: null | { code:'A'|'C'|'B'|'REST', startMin, endMin, isTriple, verified }, note:'', workouts:0 }
         days: {},
-        // 課池資料夾：預設保留一個不可刪除的「未分類 / 總池」
         folders: [
           { id: 'uncategorized', name: '未分類 / 總池', locked: true }
         ],
-        // 課堂清單：lessons = [{ id, title, durationH (number|null), folderId, tags:[], completedManual:false, segments:[{id, date:'YYYY-MM-DD', hours, done}] }]
         lessons: []
       };
     }
@@ -236,12 +242,11 @@
     let viewDate = todayStr();
     let viewYear = parseDate(viewDate).getFullYear();
     let viewMonth = parseDate(viewDate).getMonth();
-    let calSubView = 'month'; // 'month' | 'week'
+    let calSubView = 'month';
     let stampMode = false;
-    let activeStamp = 'A'; // 'REST' | 'A' | 'C' | 'B' | 'TRIPLE' | 'CLEAR'
+    let activeStamp = 'A';
 
-    // 課池 UI 狀態
-    let activeFolderFilter = 'ALL'; // 'ALL' | folder.id
+    let activeFolderFilter = 'ALL';
     let batchOrganizeMode = false;
     let selectedLessonIds = new Set();
 
@@ -262,7 +267,7 @@
     function r1(n) { return Math.round((Number(n) || 0) * 10) / 10; }
 
     /* ==========================================================================
-       2. 日期與班次精算（自動階梯無薪扣休）
+       2. 底層 ABC 自動判更、星期 B 更預設、跨夜與無薪扣休階梯
        ========================================================================== */
     function todayStr() {
       const d = new Date();
@@ -284,15 +289,28 @@
       return `${y}-${String(m + 1).padStart(2, '0')}`;
     }
     function fmtClock(mins) {
-      const m = Math.max(0, Math.round(mins || 0));
-      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      const raw = Math.max(0, Math.round(mins || 0));
+      const dayOffset = Math.floor(raw / 1440);
+      const mod = raw % 1440;
+      const hh = String(Math.floor(mod / 60)).padStart(2, '0');
+      const mm = String(mod % 60).padStart(2, '0');
+      return dayOffset > 0 ? `+${dayOffset}d ${hh}:${mm}` : `${hh}:${mm}`;
+    }
+    function parseClockInput(val, fallbackMins) {
+      if (typeof val !== 'string') return fallbackMins;
+      const t = val.trim();
+      const m = t.match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return fallbackMins;
+      const h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      if (min < 0 || min > 59 || h < 0) return fallbackMins;
+      return h * 60 + min;
     }
     function weekDatesOf(ds) {
       const d = parseDate(ds);
-      const day = d.getDay();
-      const diff = day === 0 ? -6 : 1 - day;
+      const offset = (d.getDay() + 6) % 7; // 週一為 0，週日為 6
       const mon = new Date(d);
-      mon.setDate(d.getDate() + diff);
+      mon.setDate(d.getDate() - offset);
       return Array.from({ length: 7 }, (_, i) => {
         const x = new Date(mon);
         x.setDate(mon.getDate() + i);
@@ -300,30 +318,88 @@
       });
     }
 
-    // 預設班次時間：A更 08:00-17:00，C更 15:00-21:00，B更 13:30-23:00
-    const SHIFT_PRESETS = {
-      A: { code: 'A', label: 'A更', startMin: 8 * 60, endMin: 17 * 60 },
-      C: { code: 'C', label: 'C更', startMin: 15 * 60, endMin: 21 * 60 },
-      B: { code: 'B', label: 'B更', startMin: 13 * 60 + 30, endMin: 23 * 60 }
-    };
+    /**
+     * 底層 ABC 自動判更（不於 UI 顯示硬編碼說明）：
+     * - 08:00–10:00（含 10:01–10:29 fallback）-> A
+     * - 10:30–12:59 -> C
+     * - 13:00 及以後 -> B
+     */
+    function detectShiftCodeByStartMin(startMin) {
+      const m = ((Math.round(startMin || 0) % 1440) + 1440) % 1440;
+      if (m < 10 * 60 + 30) return 'A'; // 08:00-10:00 與 10:01-10:29 歸 A
+      if (m < 13 * 60) return 'C';      // 10:30-12:59 歸 C
+      return 'B';                       // 13:00 及以後歸 B
+    }
 
-    // 無薪扣休階梯：<5h=0m, 5-6h=30m, 6-8.5h=60m, >=8.5h=90m
+    /**
+     * B 更依星期預設：
+     * - 週五 (5)、週六 (6)：14:30 – 24:00 (1440)
+     * - 週日至週四：13:30 – 23:00 (1380)
+     */
+    function getDefaultBShiftByDate(ds) {
+      const dow = parseDate(ds).getDay();
+      if (dow === 5 || dow === 6) {
+        return { startMin: 14 * 60 + 30, endMin: 24 * 60 };
+      }
+      return { startMin: 13 * 60 + 30, endMin: 23 * 60 };
+    }
+
+    function getStampShiftForDate(ds, stampCode) {
+      if (stampCode === 'A') {
+        return { code: 'A', startMin: 9 * 60, endMin: 18 * 60, isTriple: false, breakOverride: null };
+      }
+      if (stampCode === 'C') {
+        return { code: 'C', startMin: 11 * 60 + 30, endMin: 21 * 60, isTriple: false, breakOverride: null };
+      }
+      if (stampCode === 'B') {
+        const b = getDefaultBShiftByDate(ds);
+        return { code: 'B', startMin: b.startMin, endMin: b.endMin, isTriple: false, breakOverride: null };
+      }
+      return null;
+    }
+
+    /**
+     * 無薪扣休階梯（按在店時長自動帶扣，支援手動覆寫）：
+     * - ~5.5h -> 30m
+     * - ~8–8.5h -> 60m
+     * - ~10–10.5h -> 90m
+     */
     function autoBreakMins(spanMins) {
       const h = spanMins / 60;
-      if (h >= 8.5) return 90;
-      if (h >= 6) return 60;
-      if (h >= 5) return 30;
+      if (h >= 9.5) return 90;
+      if (h >= 7.25) return 60;
+      if (h >= 5.0) return 30;
       return 0;
+    }
+
+    function normalizeEndMin(startMin, endMin) {
+      let s = Math.max(0, Math.round(startMin || 0));
+      let e = Math.max(0, Math.round(endMin || 0));
+      if (e <= s) e += 1440; // 支援跨夜（如 00:15 / 24:15 視為次日）
+      return { startMin: s, endMin: e };
     }
 
     function calcShift(sh) {
       if (!sh || sh.code === 'REST') return null;
-      const spanMins = Math.max(0, sh.endMin - sh.startMin);
-      const breakMins = autoBreakMins(spanMins);
+      const norm = normalizeEndMin(sh.startMin, sh.endMin);
+      const spanMins = Math.max(0, norm.endMin - norm.startMin);
+      const breakMins = (sh.breakOverride != null && sh.breakOverride !== '')
+        ? Math.max(0, Number(sh.breakOverride) || 0)
+        : autoBreakMins(spanMins);
       const paidMins = Math.max(0, spanMins - breakMins);
       const mult = sh.isTriple ? (Number(state.settings.tripleMult) || 3) : 1;
       const wage = (paidMins / 60) * (Number(state.settings.hourlyRate) || 0) * mult;
-      return { spanMins, breakMins, paidMins, mult, wage };
+
+      const outMins = Math.max(0, Number(state.settings.outboundMins) || 0);
+      const retMins = Math.max(0, Number(state.settings.returnMins) || 0);
+      const departDeadlineMin = norm.startMin - outMins;
+      const arriveHomeMin = norm.endMin + retMins;
+
+      return {
+        spanMins, breakMins, paidMins, mult, wage,
+        departDeadlineMin, arriveHomeMin,
+        crossMidnight: norm.endMin > 1440
+      };
     }
 
     function isLessonCompleted(lesson) {
@@ -444,14 +520,13 @@
       const main = document.getElementById('app-main');
       main.innerHTML = `
         <div class="flex flex-col justify-between min-h-[calc(100dvh-140px)] gap-10">
-          <!-- 刊頭 -->
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E4DED3] pb-6">
             <div>
               <h1 class="font-serif-display text-3xl sm:text-4xl font-bold tracking-[0.08em] text-[#23201C]">
                 時序 · ${CN_MONTHS[viewMonth]}
               </h1>
               <p class="text-xs sm:text-sm text-[#6B655C] tracking-[0.12em] mt-2 num">
-                ${viewYear} · 今天 ${td.getMonth() + 1}月${td.getDate()}日 ${WEEKDAYS[td.getDay()]}
+                ${viewYear} · 今天 ${td.getMonth() + 1}月${td.getDate()}日 ${WEEKDAYS_FULL[td.getDay()]}
               </p>
             </div>
             <div class="flex items-center gap-2 text-xs">
@@ -460,7 +535,6 @@
             </div>
           </div>
 
-          <!-- 橫排裸浮大號宋體三大板塊 -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-10 py-2">
             <div onclick="setRoom('calendar')" class="cursor-pointer group">
               <div class="font-serif-display text-2xl sm:text-3xl font-bold text-[#23201C] group-hover:text-[#233044] transition tracking-wider">
@@ -493,7 +567,6 @@
             </div>
           </div>
 
-          <!-- 全站唯一實心深靛藍主卡（內嵌奶油色齒孔郵票收據 ＋ 核訖印章） -->
           <div class="bg-[#233044] text-[#F8F5EF] rounded-xl p-5 sm:p-6 shadow-xl shadow-[#233044]/15">
             <div class="flex items-center justify-between mb-4 cursor-pointer" onclick="openReconModal()">
               <span class="font-serif-display text-base sm:text-lg font-bold tracking-[0.12em]">本月工時總帳與對帳</span>
@@ -525,14 +598,14 @@
     }
 
     /* ==========================================================================
-       5. 房間二：日曆（renderCalendar 完整實作：月曆／週軸二合一＋快蓋章）
+       5. 房間二：日曆（固定一至日 7 欄、月曆／週軸、快蓋章、底層 ABC 判更）
        ========================================================================== */
     function renderCalendar() {
       const stampBtns = [
         { k: 'REST', lbl: '休', cls: 'shift-REST' },
-        { k: 'A', lbl: 'A更 (08-17)', cls: 'shift-A' },
-        { k: 'C', lbl: 'C更 (15-21)', cls: 'shift-C' },
-        { k: 'B', lbl: 'B更 (13:30-23)', cls: 'shift-B' },
+        { k: 'A', lbl: 'A更', cls: 'shift-A' },
+        { k: 'C', lbl: 'C更', cls: 'shift-C' },
+        { k: 'B', lbl: 'B更', cls: 'shift-B' },
         { k: 'TRIPLE', lbl: '3×三工', cls: 'bg-[#A93E32]/15 text-[#A93E32]' },
         { k: 'CLEAR', lbl: '清除', cls: 'bg-white text-[#6B655C]' }
       ];
@@ -565,7 +638,7 @@
 
       const stampBar = stampMode ? `
         <div class="mb-4 p-3 rounded-xl bg-[#EFEAE0] border border-[#CCC4B5] flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold text-[#6B655C] mr-1">點選日期直接蓋章：</span>
+          <span class="text-xs font-semibold text-[#6B655C] mr-1">印章：</span>
           ${stampBtns.map(b => `
             <button onclick="activeStamp='${b.k}'; renderCalendar()"
               class="px-3 py-1.5 rounded-lg text-xs border transition ${b.cls} ${activeStamp === b.k ? 'ring-2 ring-[#233044] font-bold border-[#233044]' : 'border-transparent'}">
@@ -578,7 +651,7 @@
       let bodyHtml = '';
       if (calSubView === 'month') {
         const firstDay = new Date(viewYear, viewMonth, 1);
-        const startOffset = firstDay.getDay(); // 0=週日
+        const startOffset = (firstDay.getDay() + 6) % 7; // 一=0, ..., 日=6
         const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
         const today = todayStr();
 
@@ -600,13 +673,14 @@
               cellTone = 'shift-REST';
               shiftBadge = `<div class="text-[11px] font-medium opacity-75">休</div>`;
             } else {
-              cellTone = `shift-${sh.code}`;
+              const code = sh.code || detectShiftCodeByStartMin(sh.startMin);
+              cellTone = `shift-${code}`;
               const c = calcShift(sh);
               shiftBadge = `
                 <div class="text-[11px] font-bold leading-tight">
-                  ${sh.code}更 ${sh.isTriple ? '<span class="text-[#A93E32]">3×</span>' : ''}
+                  ${code}更 ${sh.isTriple ? '<span class="text-[#A93E32]">3×</span>' : ''}
                 </div>
-                <div class="text-[10px] opacity-80 num">${r1(c.paidMins / 60)}h</div>
+                <div class="text-[10px] opacity-80 num">${fmtClock(sh.startMin)}–${fmtClock(sh.endMin)} · ${r1(c.paidMins / 60)}h</div>
               `;
             }
           }
@@ -634,16 +708,15 @@
 
         bodyHtml = `
           <div class="border border-[#CCC4B5] rounded-xl overflow-hidden bg-[#FCFBF7]">
-            <div class="grid grid-cols-7 bg-[#233044] text-[#F8F5EF] text-center text-xs py-2.5 font-medium tracking-widest">
-              ${WEEKDAYS.map(w => `<div>${w}</div>`).join('')}
+            <div class="cal-grid-7 bg-[#233044] text-[#F8F5EF] text-center text-xs py-2.5 font-medium tracking-widest">
+              ${WEEKDAYS_MON_SUN.map(w => `<div>${w}</div>`).join('')}
             </div>
-            <div class="grid grid-cols-7">
+            <div class="cal-grid-7">
               ${cells.join('')}
             </div>
           </div>
         `;
       } else {
-        // 週軸視圖
         const weekDates = weekDatesOf(viewDate);
         const today = todayStr();
         const rows = weekDates.map(ds => {
@@ -660,10 +733,11 @@
               pillCls = 'shift-REST';
               shiftText = '<span class="text-xs font-semibold">休假</span>';
             } else {
-              pillCls = `shift-${sh.code}`;
+              const code = sh.code || detectShiftCodeByStartMin(sh.startMin);
+              pillCls = `shift-${code}`;
               const c = calcShift(sh);
               shiftText = `
-                <span class="text-xs font-bold">${sh.code}更 ${fmtClock(sh.startMin)}–${fmtClock(sh.endMin)} ${sh.isTriple ? '· 3×三工' : ''}</span>
+                <span class="text-xs font-bold">${code}更 ${fmtClock(sh.startMin)}–${fmtClock(sh.endMin)} ${sh.isTriple ? '· 3×三工' : ''}</span>
                 <span class="text-[11px] opacity-80 num ml-2">實薪 ${r1(c.paidMins / 60)}h（扣休 ${c.breakMins}m）</span>
               `;
             }
@@ -674,7 +748,7 @@
               class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 border-b border-[#E4DED3] cursor-pointer hover:bg-[#EFEAE0]/50 transition ${isToday ? 'bg-[#233044]/[0.04]' : ''}">
               <div class="flex items-center gap-3 min-w-[110px]">
                 <span class="font-serif-display font-bold text-base num">${dObj.getMonth() + 1}/${dObj.getDate()}</span>
-                <span class="text-xs text-[#6B655C]">${WEEKDAYS[dObj.getDay()]}</span>
+                <span class="text-xs text-[#6B655C]">${WEEKDAYS_FULL[dObj.getDay()]}</span>
                 ${isToday ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#233044] text-[#F8F5EF]">今天</span>' : ''}
               </div>
               <div class="flex-1 flex flex-wrap items-center gap-2">
@@ -716,7 +790,7 @@
       if (activeStamp === 'CLEAR') {
         rec.shift = null;
       } else if (activeStamp === 'REST') {
-        rec.shift = { code: 'REST', startMin: 0, endMin: 0, isTriple: false, verified: false };
+        rec.shift = { code: 'REST', startMin: 0, endMin: 0, isTriple: false, breakOverride: null };
       } else if (activeStamp === 'TRIPLE') {
         if (rec.shift && rec.shift.code !== 'REST') {
           rec.shift.isTriple = !rec.shift.isTriple;
@@ -725,8 +799,7 @@
           return;
         }
       } else {
-        const p = SHIFT_PRESETS[activeStamp];
-        rec.shift = { code: p.code, startMin: p.startMin, endMin: p.endMin, isTriple: false, verified: false };
+        rec.shift = getStampShiftForDate(ds, activeStamp);
       }
       saveState();
       renderCalendar();
@@ -848,7 +921,7 @@
         <div class="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-[#E4DED3] mb-4">
           <div>
             <h2 class="font-serif-display text-2xl sm:text-3xl font-bold tracking-wider">課池</h2>
-            <p class="text-xs text-[#6B655C] mt-1 num">完成進度 ${done} / ${total} 堂 · 支援先入後分、手動排序與自由拆日派堂</p>
+            <p class="text-xs text-[#6B655C] mt-1 num">完成進度 ${done} / ${total} 堂 · 先入後分、手動排序、自由拆日派堂</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="reverseLessonsOrder()" class="px-3 py-1.5 rounded-lg text-xs border border-[#CCC4B5] bg-[#FCFBF7] hover:border-[#233044]">⇅ 反轉順序</button>
@@ -971,7 +1044,7 @@
     }
 
     /* ==========================================================================
-       8. 第二層實心信箋彈窗群
+       8. 第二層實心信箋彈窗群（含分鐘微調、扣休覆寫、去/回程通勤反推）
        ========================================================================== */
     function openModal(innerHtml) {
       document.getElementById('modal-card').innerHTML = `<div class="letter-inner">${innerHtml}</div>`;
@@ -981,7 +1054,6 @@
       document.getElementById('modal-backdrop').classList.remove('open');
     }
 
-    // 單日檔案信箋卡
     function openDayModal(ds) {
       if (!state.days[ds]) state.days[ds] = { shift: null, note: '', workouts: 0 };
       const rec = state.days[ds];
@@ -989,22 +1061,62 @@
       const dObj = parseDate(ds);
       const segs = getSegmentsForDate(ds);
 
-      const shiftInfo = sh && sh.code !== 'REST'
-        ? (() => {
-            const c = calcShift(sh);
-            return `
-              <div class="p-3 rounded-lg shift-${sh.code} flex items-center justify-between gap-2">
-                <div>
-                  <div class="text-sm font-bold">${sh.code}更 ${fmtClock(sh.startMin)}–${fmtClock(sh.endMin)} ${sh.isTriple ? '· 3×三工' : ''}</div>
-                  <div class="text-xs opacity-85 num mt-0.5">實薪 ${r1(c.paidMins / 60)}h（總 ${r1(c.spanMins / 60)}h · 扣休 -${c.breakMins}m）</div>
-                </div>
-                <button onclick="setDayShift('${ds}', 'CLEAR')" class="text-xs px-2 py-1 rounded border border-current/30">清除</button>
+      let shiftEditorHtml = `<div class="text-xs text-[#9A9388] py-1">當日尚未排班</div>`;
+      if (sh && sh.code === 'REST') {
+        shiftEditorHtml = `
+          <div class="p-3 rounded-lg shift-REST flex items-center justify-between">
+            <span class="text-sm font-semibold">休假</span>
+            <button onclick="setDayShift('${ds}','CLEAR')" class="text-xs underline">清除</button>
+          </div>
+        `;
+      } else if (sh) {
+        const c = calcShift(sh);
+        const startVal = `${String(Math.floor((sh.startMin % 1440) / 60)).padStart(2, '0')}:${String(sh.startMin % 60).padStart(2, '0')}`;
+        const endRaw = sh.endMin;
+        const endVal = endRaw === 1440 ? '24:00' : `${String(Math.floor((endRaw % 1440) / 60)).padStart(2, '0')}:${String(endRaw % 60).padStart(2, '0')}`;
+        const autoB = autoBreakMins(c.spanMins);
+        const effB = (sh.breakOverride != null && sh.breakOverride !== '') ? sh.breakOverride : '';
+
+        shiftEditorHtml = `
+          <div class="p-3.5 rounded-lg shift-${sh.code} flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-sm font-bold">
+                ${sh.code}更 ${sh.isTriple ? '<span class="text-[#A93E32]">· 3×三工</span>' : ''}
+                ${c.crossMidnight ? '<span class="text-[11px] opacity-80 ml-1">跨夜</span>' : ''}
               </div>
-            `;
-          })()
-        : (sh && sh.code === 'REST'
-            ? `<div class="p-3 rounded-lg shift-REST flex items-center justify-between"><span class="text-sm font-semibold">休假</span><button onclick="setDayShift('${ds}','CLEAR')" class="text-xs underline">清除</button></div>`
-            : `<div class="text-xs text-[#9A9388] py-1">當日尚未排班</div>`);
+              <button onclick="setDayShift('${ds}','CLEAR')" class="text-xs px-2 py-0.5 rounded border border-current/30">清除</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label class="flex flex-col gap-1">
+                <span class="opacity-80">上班時間（自動判更與鎖色）</span>
+                <input type="time" value="${startVal}" onchange="updateDayShiftTime('${ds}', 'start', this.value)"
+                  class="rounded border border-current/25 bg-[#FCFBF7] text-[#23201C] px-2 py-1.5 num" />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="opacity-80">下班時間（支援 24:00 / 跨夜）</span>
+                <input type="text" value="${endVal}" placeholder="23:00 或 00:15" onchange="updateDayShiftTime('${ds}', 'end', this.value)"
+                  class="rounded border border-current/25 bg-[#FCFBF7] text-[#23201C] px-2 py-1.5 num" />
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <label class="flex items-center gap-1.5">
+                <span class="opacity-80">扣休覆寫 (分)</span>
+                <input type="number" min="0" step="5" placeholder="自動 ${autoB}m" value="${effB}"
+                  onchange="updateDayBreakOverride('${ds}', this.value)"
+                  class="w-24 rounded border border-current/25 bg-[#FCFBF7] text-[#23201C] px-2 py-1 num" />
+              </label>
+              <div class="num font-medium">實薪 ${r1(c.paidMins / 60)}h（扣休 -${c.breakMins}m）</div>
+            </div>
+
+            <div class="text-[11px] opacity-85 num flex flex-wrap gap-x-4 gap-y-0.5 border-t border-current/15 pt-2">
+              <span>出門死線：${fmtClock(c.departDeadlineMin)}</span>
+              <span>到家時間：${fmtClock(c.arriveHomeMin)}</span>
+            </div>
+          </div>
+        `;
+      }
 
       const segHtml = segs.length
         ? segs.map(s => `
@@ -1021,12 +1133,12 @@
 
       openModal(`
         <div class="px-6 py-4 border-b border-[#E4DED3] flex items-center justify-between">
-          <h3 class="font-serif-display text-lg font-bold num">${dObj.getMonth() + 1}月${dObj.getDate()}日 · ${WEEKDAYS[dObj.getDay()]}</h3>
+          <h3 class="font-serif-display text-lg font-bold num">${dObj.getMonth() + 1}月${dObj.getDate()}日 · ${WEEKDAYS_FULL[dObj.getDay()]}</h3>
           <button onclick="closeModal()" class="text-[#6B655C] hover:text-[#23201C] text-lg px-1">✕</button>
         </div>
         <div class="px-6 py-4 overflow-y-auto flex flex-col gap-5">
           <div>
-            <div class="text-xs font-semibold text-[#6B655C] mb-2">排班</div>
+            <div class="text-xs font-semibold text-[#6B655C] mb-2">排班與分鐘微調</div>
             <div class="flex flex-wrap gap-1.5 mb-2">
               <button onclick="setDayShift('${ds}','REST')" class="px-2.5 py-1 rounded text-xs border border-[#E4DED3] shift-REST">休</button>
               <button onclick="setDayShift('${ds}','A')" class="px-2.5 py-1 rounded text-xs border border-[#E4DED3] shift-A">A更</button>
@@ -1034,7 +1146,7 @@
               <button onclick="setDayShift('${ds}','B')" class="px-2.5 py-1 rounded text-xs border border-[#E4DED3] shift-B">B更</button>
               <button onclick="toggleDayTriple('${ds}')" class="px-2.5 py-1 rounded text-xs border border-[#A93E32]/40 text-[#A93E32]">3×三工</button>
             </div>
-            ${shiftInfo}
+            ${shiftEditorHtml}
           </div>
 
           <div>
@@ -1067,13 +1179,35 @@
     function setDayShift(ds, code) {
       if (!state.days[ds]) state.days[ds] = { shift: null, note: '', workouts: 0 };
       if (code === 'CLEAR') state.days[ds].shift = null;
-      else if (code === 'REST') state.days[ds].shift = { code: 'REST', startMin: 0, endMin: 0, isTriple: false, verified: false };
-      else {
-        const p = SHIFT_PRESETS[code];
-        state.days[ds].shift = { code: p.code, startMin: p.startMin, endMin: p.endMin, isTriple: false, verified: false };
+      else if (code === 'REST') state.days[ds].shift = { code: 'REST', startMin: 0, endMin: 0, isTriple: false, breakOverride: null };
+      else state.days[ds].shift = getStampShiftForDate(ds, code);
+      saveState(); openDayModal(ds); render();
+    }
+
+    function updateDayShiftTime(ds, field, val) {
+      const sh = state.days[ds] && state.days[ds].shift;
+      if (!sh || sh.code === 'REST') return;
+      if (field === 'start') {
+        const nextStart = parseClockInput(val, sh.startMin);
+        sh.startMin = nextStart;
+        // 僅當跨過 ABC 分界時才切換 code 與顏色，同更微調不跳色
+        sh.code = detectShiftCodeByStartMin(nextStart);
+        if (sh.endMin <= sh.startMin) sh.endMin += 1440;
+      } else {
+        let nextEnd = parseClockInput(val, sh.endMin);
+        if (nextEnd <= sh.startMin) nextEnd += 1440;
+        sh.endMin = nextEnd;
       }
       saveState(); openDayModal(ds); render();
     }
+
+    function updateDayBreakOverride(ds, val) {
+      const sh = state.days[ds] && state.days[ds].shift;
+      if (!sh || sh.code === 'REST') return;
+      sh.breakOverride = val === '' ? null : Math.max(0, Number(val) || 0);
+      saveState(); openDayModal(ds); render();
+    }
+
     function toggleDayTriple(ds) {
       const sh = state.days[ds] && state.days[ds].shift;
       if (!sh || sh.code === 'REST') { toast('請先設定 A / C / B 更'); return; }
@@ -1093,7 +1227,6 @@
       saveState(); openDayModal(ds); render();
     }
 
-    // 逐日工時對帳抽屜
     function openReconModal() {
       const ym = getYM(viewYear, viewMonth);
       const sum = getMonthSummary(ym);
@@ -1138,7 +1271,6 @@
       `);
     }
 
-    // 新增資料夾
     function openNewFolderModal() {
       openModal(`
         <div class="px-6 py-4 border-b border-[#E4DED3] flex items-center justify-between">
@@ -1163,7 +1295,6 @@
       saveState(); closeModal(); renderPool(); toast('已建立資料夾');
     }
 
-    // 批量貼上課表（支援 `課名 | 3.2h` / `課名 | 180m` / 純課名）
     function openBatchImportModal() {
       const defaultFolder = activeFolderFilter !== 'ALL' ? activeFolderFilter : 'uncategorized';
       openModal(`
@@ -1224,7 +1355,6 @@
       saveState(); closeModal(); renderPool(); toast(`已依序匯入 ${lines.length} 堂課`);
     }
 
-    // 派堂上日曆（自由拆 1 / 2 / 3 / 多日）
     let schedDraft = null;
     function openScheduleModal(lessonId) {
       const lesson = state.lessons.find(l => l.id === lessonId);
@@ -1304,7 +1434,6 @@
       saveState(); closeModal(); render(); toast('已取消該堂排程');
     }
 
-    // 設定與維護（JSON 備份、強制刷新最新版、重置空白）
     function openSettingsModal() {
       openModal(`
         <div class="px-6 py-4 border-b border-[#E4DED3] flex items-center justify-between">
@@ -1325,6 +1454,19 @@
             <div>
               <label class="block text-xs text-[#6B655C] mb-1">時薪</label>
               <input type="number" step="0.5" value="${state.settings.hourlyRate}" onchange="state.settings.hourlyRate=Math.max(0,Number(this.value)||0); saveState(); render()"
+                class="w-full rounded-lg border border-[#CCC4B5] bg-[#FCFBF7] px-3 py-2 text-sm num" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-[#6B655C] mb-1">去程通勤（分鐘）</label>
+              <input type="number" min="0" step="5" value="${state.settings.outboundMins || 0}" onchange="state.settings.outboundMins=Math.max(0,Number(this.value)||0); saveState(); render()"
+                class="w-full rounded-lg border border-[#CCC4B5] bg-[#FCFBF7] px-3 py-2 text-sm num" />
+            </div>
+            <div>
+              <label class="block text-xs text-[#6B655C] mb-1">回程通勤（分鐘）</label>
+              <input type="number" min="0" step="5" value="${state.settings.returnMins || 0}" onchange="state.settings.returnMins=Math.max(0,Number(this.value)||0); saveState(); render()"
                 class="w-full rounded-lg border border-[#CCC4B5] bg-[#FCFBF7] px-3 py-2 text-sm num" />
             </div>
           </div>
